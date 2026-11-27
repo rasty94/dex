@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -136,4 +138,32 @@ func execArgsMatch(wantExecArgs execArgs, gomplate bool, gotExecArgs []string) b
 		}
 	}
 	return true
+}
+
+// The rendered config is a snapshot; dex needs the template's path to render
+// it again on reload. A relative path would break once gomplate runs elsewhere.
+func TestRunExportsTemplatePath(t *testing.T) {
+	t.Setenv(configTemplateEnv, "")
+	noop := func(...string) error { return nil }
+	noWhich := func(string) string { return "" }
+	gomplate := func(string) (string, error) { return "/tmp/dex.config.yaml-1", nil }
+
+	require := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	require(run([]string{"dex", "serve", "some/path/config.yaml"}, noop, noWhich, gomplate))
+	want, err := filepath.Abs("some/path/config.yaml")
+	require(err)
+	if got := os.Getenv(configTemplateEnv); got != want {
+		t.Errorf("%s = %q, want %q", configTemplateEnv, got, want)
+	}
+
+	t.Setenv(configTemplateEnv, "")
+	require(run([]string{"dex", "version"}, noop, noWhich, gomplate))
+	if got := os.Getenv(configTemplateEnv); got != "" {
+		t.Errorf("%s set without templating: %q", configTemplateEnv, got)
+	}
 }

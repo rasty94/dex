@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -741,9 +742,9 @@ func runServe(options serveOptions) error {
 
 		reloadFunc := func(ctx context.Context) error {
 			logger.InfoContext(ctx, "reloading configuration from file", "configFile", configFile)
-			reloadConfigData, err := os.ReadFile(configFile)
+			reloadConfigData, err := readConfigForReload(ctx, configFile)
 			if err != nil {
-				return fmt.Errorf("failed to read config file %s for reload: %w", configFile, err)
+				return fmt.Errorf("failed to read config for reload: %w", err)
 			}
 
 			var reloadConfig Config
@@ -1308,4 +1309,30 @@ func staticClientsToStorage(scs []staticClient) ([]storage.Client, error) {
 		clients[i] = client
 	}
 	return clients, nil
+}
+
+// configTemplateEnv is set by the Docker entrypoint to the template it rendered
+// the config file from. Keep the name in sync with cmd/docker-entrypoint.
+const configTemplateEnv = "DEX_CONFIG_TEMPLATE"
+
+// readConfigForReload returns the config to apply on reload. Under the Docker
+// entrypoint, configFile is a one-off copy rendered by gomplate at startup, so
+// re-reading it would never pick up a change: render the template again instead.
+func readConfigForReload(ctx context.Context, configFile string) ([]byte, error) {
+	src := os.Getenv(configTemplateEnv)
+	if src == "" {
+		return os.ReadFile(configFile)
+	}
+	cmd := exec.CommandContext(ctx, "gomplate", "-f", src)
+	// gomplate needs a readable working directory; in distroless images "/" may not be.
+	cmd.Dir = filepath.Dir(src)
+	out, err := cmd.Output()
+	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			return nil, fmt.Errorf("rendering config template %s: %w (output: %q)", src, err, exitErr.Stderr)
+		}
+		return nil, fmt.Errorf("rendering config template %s: %w", src, err)
+	}
+	return out, nil
 }

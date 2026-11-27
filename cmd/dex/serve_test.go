@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -232,4 +235,42 @@ func TestParseCipherSuites(t *testing.T) {
 			tt.validate(t, got)
 		})
 	}
+}
+
+// Under the Docker entrypoint the config file dex was started with is a
+// snapshot rendered once by gomplate. A reload has to render the template
+// again, or edits to the mounted config are never seen.
+func TestReadConfigForReload(t *testing.T) {
+	dir := t.TempDir()
+	snapshot := filepath.Join(dir, "rendered.yaml")
+	require.NoError(t, os.WriteFile(snapshot, []byte("from: snapshot\n"), 0o600))
+	template := filepath.Join(dir, "config.yaml")
+	require.NoError(t, os.WriteFile(template, []byte("from: template\n"), 0o600))
+
+	// A stand-in for gomplate: prints the file after -f, tagged so the test can
+	// tell it was rendered, and fails on a missing file like the real one.
+	bin := t.TempDir()
+	fake := "#!/bin/sh\n[ \"$1\" = -f ] || exit 2\ncat \"$2\" || exit 1\necho rendered: true\n"
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "gomplate"), []byte(fake), 0o700))
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	t.Run("no template reads the file", func(t *testing.T) {
+		t.Setenv(configTemplateEnv, "")
+		got, err := readConfigForReload(context.Background(), snapshot)
+		require.NoError(t, err)
+		assert.Equal(t, "from: snapshot\n", string(got))
+	})
+
+	t.Run("template is rendered again", func(t *testing.T) {
+		t.Setenv(configTemplateEnv, template)
+		got, err := readConfigForReload(context.Background(), snapshot)
+		require.NoError(t, err)
+		assert.Equal(t, "from: template\nrendered: true\n", string(got))
+	})
+
+	t.Run("render failure is an error", func(t *testing.T) {
+		t.Setenv(configTemplateEnv, filepath.Join(dir, "missing.yaml"))
+		_, err := readConfigForReload(context.Background(), snapshot)
+		require.Error(t, err)
+	})
 }

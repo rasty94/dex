@@ -48,6 +48,13 @@ el remote `upstream`: numerar igual colisionaría en cuanto publiquen la siguien
 - Go 1.27.4 en `go.mod` y en la imagen; golangci-lint 2.15.0; gRPC 1.85, x/net 0.63,
   x/crypto 0.59 y alpine 3.24.4.
 
+### Arreglado
+
+- **«Recargar configuración» no hacía nada en la imagen Docker.** La recarga releía la
+  copia que el entrypoint renderiza con gomplate al arrancar, no el fichero montado. Ahora
+  el entrypoint exporta `DEX_CONFIG_TEMPLATE` con la ruta de la plantilla y la recarga la
+  renderiza de nuevo. Fuera de Docker no cambia nada.
+
 ### Seguridad
 
 - **De upstream:** el refresh se rechaza para una cuenta bloqueada (#5199); la
