@@ -612,7 +612,7 @@ sentinel.
     entrypoint de upstream renderiza la config con gomplate a un temporal en `/tmp`, y
     `ReloadConfig` relee ese temporal. Desde el panel, «Configuration reloaded.» y nada
     cambia. Para probar el refactor hubo que editar el temporal dentro del contenedor.
-    Queda en [TODO.md](TODO.md), sección 6.
+    Arreglado justo después, en la sección 33.
   - **`docker start dex-dashboard` no siempre basta.** Tras reiniciar dex, el panel
     puede seguir «Up» pero sin red, y `docker start` sobre un contenedor en marcha no
     hace nada: hace falta `docker restart`. Corregido en `CLAUDE.md`.
@@ -1246,6 +1246,30 @@ Lo que destapó:
 - **Docker no estaba disponible**, así que la prueba en vivo se hizo con el binario y no
   contra `Ejemplos/dashboard`; el limitador es código del servidor y el panel no
   interviene.
+
+### 33. 🔁 La recarga de configuración en la imagen Docker (2026-11-27)
+
+- [x] **`ReloadConfig` vuelve a renderizar la plantilla.** El entrypoint pasaba la config
+      por gomplate a un temporal en `/tmp` y hacía `exec` de dex sobre él; la recarga
+      releía ese temporal, así que en la imagen nunca vio un cambio: el panel decía
+      «Configuration reloaded.» y nada cambiaba. Ahora el entrypoint deja la ruta
+      absoluta de la plantilla en `DEX_CONFIG_TEMPLATE`, y la recarga, si la encuentra,
+      la renderiza de nuevo con gomplate (con el entorno del proceso, el mismo que al
+      arrancar) en vez de leer el fichero. Sin la variable, como antes.
+      Verificado contra `Ejemplos/dashboard` con la imagen reconstruida: dex arranca con
+      `DEX_CONFIG_TEMPLATE=/etc/dex/config.yaml`; un cliente renombrado en el `dex.yaml`
+      del host aparece tras «Recargar» en el panel; una plantilla rota (`{{ roto`) se
+      rechaza con el error de gomplate y se conserva la configuración anterior. Tests
+      saboteados: sin la rama de la plantilla, la recarga lee la copia; sin el `Setenv`,
+      el entrypoint no exporta nada.
+
+Lo que destapó:
+
+- **`docker exec … env` no enseña el entorno de dex.** El entrypoint pone la variable
+  en su propio proceso antes del `exec`, así que solo está en `/proc/1/environ`; un
+  `docker exec` hereda el del contenedor y la ve vacía. Fácil de tomar por un fallo.
+- **El error decía que fallaba la lectura del temporal** cuando fallaba el renderizado
+  de la plantilla. Ahora el mensaje nombra la plantilla y trae la salida de gomplate.
 
 ---
 
