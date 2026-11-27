@@ -9,9 +9,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 )
+
+// configTemplateEnv carries the path of the template the config was rendered
+// from. dex serve reads it on reload; keep the name in sync with cmd/dex.
+const configTemplateEnv = "DEX_CONFIG_TEMPLATE"
 
 func main() {
 	// Note that this docker-entrypoint program is args[0], and it is provided with the true process
@@ -78,6 +83,16 @@ func run(args []string, execFunc func(...string) error, whichFunc func(string) s
 		if hasSuffixes(tplCandidate, ".tpl", ".tmpl", ".yaml") {
 			fileName, err := gomplateFunc(tplCandidate)
 			if err != nil {
+				return err
+			}
+			// The rendered file is a one-off copy. Tell the process where the
+			// template lives so a config reload can render it again instead of
+			// re-reading this snapshot.
+			src, err := filepath.Abs(tplCandidate)
+			if err != nil {
+				return fmt.Errorf("cannot resolve config template path %s: %w", tplCandidate, err)
+			}
+			if err := os.Setenv(configTemplateEnv, src); err != nil {
 				return err
 			}
 
