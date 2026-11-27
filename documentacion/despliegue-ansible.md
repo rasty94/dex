@@ -53,7 +53,7 @@ formas de tenerla, y las dos invocan el mismo playbook con el mismo nombre
 collections:
   - name: https://github.com/rasty94/dex.git#ansible/
     type: git
-    version: fork-v2.2.0
+    version: fork-v2.3.0
 ```
 
 ```bash
@@ -61,7 +61,7 @@ ansible-galaxy collection install -r requirements.yml
 ```
 
 O desde el tarball adjunto a la release de GitHub:
-`ansible-galaxy collection install rasty94-dex-2.2.0.tar.gz`.
+`ansible-galaxy collection install rasty94-dex-2.3.0.tar.gz`.
 
 **Desde el checkout**, que es como se prueba todo en esta rama y como converge el
 entorno local. Esta rama **no instala Ansible en la máquina**: vive en un venv dentro

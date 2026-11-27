@@ -6,7 +6,7 @@
 # coinciden. La primera version con coleccion es la SIGUIENTE etiqueta.
 namespace: rasty94
 name: dex
-version: 2.2.0
+version: 2.3.0
 readme: README.md
 authors:
   - rasty94
