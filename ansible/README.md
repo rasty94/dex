@@ -32,7 +32,7 @@ Ocho roles, en siete tandas, en este orden:
 collections:
   - name: https://github.com/rasty94/dex.git#ansible/
     type: git
-    version: fork-v2.2.0
+    version: fork-v2.3.0
 ```
 
 ```bash
@@ -42,7 +42,7 @@ ansible-galaxy collection install -r requirements.yml
 **Desde el tarball** adjunto a la release de GitHub:
 
 ```bash
-ansible-galaxy collection install rasty94-dex-2.2.0.tar.gz
+ansible-galaxy collection install rasty94-dex-2.3.0.tar.gz
 ```
 
 ## Requisitos

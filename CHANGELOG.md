@@ -10,7 +10,7 @@ el remote `upstream`: numerar igual colisionaría en cuanto publiquen la siguien
 
 ---
 
-## [Unreleased]
+## [2.3.0] — 2026-11-27
 
 ### Añadido
 
@@ -498,4 +498,6 @@ Primera release consolidada del fork. Integra todas las mejoras sobre el upstrea
 
 ## Base upstream
 
-Este fork está basado en [dexidp/dex](https://github.com/dexidp/dex) commit `2ecf64e8` (rama `master`, ~Feb 2026).
+Este fork está basado en [dexidp/dex](https://github.com/dexidp/dex) commit `2c8caf40`
+(rama `master`, 2026-11-25), última sincronización en `fork-v2.3.0`. El re-port original
+partió de `2ecf64e8` (~feb 2026).
