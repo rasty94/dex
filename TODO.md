@@ -8,7 +8,7 @@
 > sesiones e identidades, MFA nativo— está decidido y encendido; también en
 > [DONE.md](DONE.md).
 >
-> Última actualización: 2026-10-11
+> Última actualización: 2026-11-27
 > Imagen Docker: `ghcr.io/rasty94/dex:latest`
 > Repositorio: <https://github.com/rasty94/dex>
 
@@ -166,6 +166,15 @@
 > [documentacion/dashboard-administracion.md](documentacion/dashboard-administracion.md).
 > Aquí queda solo lo pendiente.
 
+- [ ] **«Recargar configuración» no hace nada en la imagen Docker.** El entrypoint de
+      upstream renderiza la config con gomplate a `/tmp/dex.config.yaml-*` y arranca dex
+      con esa copia; `ReloadConfig` (nuestro) relee la copia, no el fichero montado. El
+      panel responde «Configuration reloaded.» y nada cambia. Lo destapó la
+      sincronización de noviembre: el refactor de la recarga solo se pudo probar
+      editando el fichero dentro del contenedor. Arreglo probable: que la recarga vuelva
+      a pasar por gomplate desde la ruta original, o que el entrypoint le pase esa ruta
+      a dex. Es lo primero que hay que mirar de esta lista: hoy la función está rota en
+      el único despliegue que se distribuye.
 - [ ] **El listado de clientes no enseña los campos nuevos.** Para saber qué clientes
       tienen back-channel logout o SSO compartido hay que abrirlos uno a uno. Una columna
       o un distintivo en la tabla, cuando estorbe de verdad.
