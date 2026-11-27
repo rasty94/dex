@@ -4,7 +4,7 @@
 > trabajo vivo. La numeración de secciones es la histórica del TODO original, así
 > que las referencias antiguas siguen resolviendo.
 >
-> Última actualización: 2026-10-11
+> Última actualización: 2026-11-27
 
 ---
 
@@ -587,6 +587,38 @@ sentinel.
   reconocía etiquetas `v*`. Arreglado para la siguiente, sin reconstruir estas.
   **La lección: un pipeline que nunca ha llegado al final no está probado, por mucho
   que cada pieza lo esté.** Cada fallo tapaba el siguiente paso.
+- [x] **Bloque I — Sincronización de noviembre (2026-11-27).** Merge de 95 commits de
+  upstream hasta `2c8caf40` (base `05a27505`), en la rama `sync/upstream-2026-11`. Trae
+  ID-JAG en el token exchange, `login_hint` en el formulario de contraseña, `allowedGroups`
+  aplicado siempre en el conector OIDC (cambio incompatible, en el `CHANGELOG`), el
+  rechazo del refresh para cuentas bloqueadas, la identidad persistida en el grant de
+  password, la comprobación del `sub` de userinfo y una tanda de arreglos de refresh
+  (bloqueo de `/token`, panic en la rotación, `invalid_grant` al desaparecer el usuario
+  arriba). Dependencias a lo de upstream (gRPC 1.85, x/net 0.63, golangci-lint 2.15.0,
+  Go 1.27.4 en la imagen), salvo `valkey-go`, que se queda en la 1.0.77 del fork; `go.mod`
+  pasa a 1.27.4 para que coincida con la imagen. Conflictos de código en cinco sitios, todos
+  de juntar ambos lados: el limitador del fork junto a los campos nuevos del grant de
+  password; el `form` del paso TOTP junto al `login_hint`; y los clientes estáticos, que
+  upstream envolvió en `staticClient{Client, IDJAGPolicy}`, con la recarga en caliente
+  del fork. Esto último se resolvió con `staticClientsToStorage`, común al arranque y a
+  la recarga; las políticas ID-JAG solo se leen al arrancar. Verificado con `go test
+  ./...`, `go vet`, `make verify`, lint a cero y `govulncheck` sin hallazgos, y contra
+  `Ejemplos/dashboard`: imagen con go1.27.4; `login_hint` rellena el usuario; grant de
+  password con refresh 200, `last_login` actualizado y 429 al cuarto fallo con
+  `attempts: 3`; recarga de un cliente estático renombrado, y uno sin nombre rechazado
+  conservando el anterior.
+  Lo que destapó probarlo:
+  - **La recarga de configuración nunca ha funcionado en la imagen Docker.** El
+    entrypoint de upstream renderiza la config con gomplate a un temporal en `/tmp`, y
+    `ReloadConfig` relee ese temporal. Desde el panel, «Configuration reloaded.» y nada
+    cambia. Para probar el refactor hubo que editar el temporal dentro del contenedor.
+    Queda en [TODO.md](TODO.md), sección 6.
+  - **`docker start dex-dashboard` no siempre basta.** Tras reiniciar dex, el panel
+    puede seguir «Up» pero sin red, y `docker start` sobre un contenedor en marcha no
+    hace nada: hace falta `docker restart`. Corregido en `CLAUDE.md`.
+  - **Esta vez el linter no se rompió.** golangci-lint 2.15.0 también está compilado con
+    go1.27.0, y aun así lee bien el export data de 1.27.4. El fallo de octubre era del
+    formato de 1.27.2 frente a binarios anteriores a él, no de cualquier parche.
 
 > Nota: era la última contribución prevista al repo público —a partir de ahí los arreglos
 > se quedaban en el fork—, pero la purga RGPD resultó lo bastante grave para hacer una

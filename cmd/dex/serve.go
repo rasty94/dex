@@ -49,6 +49,7 @@ import (
 	"github.com/dexidp/dex/server/apiserver"
 	"github.com/dexidp/dex/server/authflow"
 	"github.com/dexidp/dex/server/connectors"
+	"github.com/dexidp/dex/server/grants"
 	"github.com/dexidp/dex/server/mfa"
 	"github.com/dexidp/dex/server/session"
 	"github.com/dexidp/dex/server/signer"
@@ -259,33 +260,23 @@ func runServe(options serveOptions) error {
 	logger.Info("config storage", "storage_type", c.Storage.Type)
 
 	var updateStaticClients func([]storage.Client)
-
+	idJAGPolicies := make(map[string]grants.IDJAGPolicy)
 	if len(c.StaticClients) > 0 {
-		for i, client := range c.StaticClients {
-			if client.Name == "" {
-				return fmt.Errorf("invalid config: Name field is required for a client")
-			}
-			if client.ID == "" && client.IDEnv == "" {
-				return fmt.Errorf("invalid config: ID or IDEnv field is required for a client")
-			}
-			if client.IDEnv != "" {
-				if client.ID != "" {
-					return fmt.Errorf("invalid config: ID and IDEnv fields are exclusive for client %q", client.ID)
-				}
-				c.StaticClients[i].ID = os.Getenv(client.IDEnv)
-			}
-			if client.Secret == "" && client.SecretEnv == "" && !client.Public {
-				return fmt.Errorf("invalid config: Secret or SecretEnv field is required for client %q", client.ID)
-			}
-			if client.SecretEnv != "" {
-				if client.Secret != "" {
-					return fmt.Errorf("invalid config: Secret and SecretEnv fields are exclusive for client %q", client.ID)
-				}
-				c.StaticClients[i].Secret = os.Getenv(client.SecretEnv)
-			}
-			logger.Info("config static client", "client_name", client.Name)
+		clients, err := staticClientsToStorage(c.StaticClients)
+		if err != nil {
+			return err
 		}
-		s, updateStaticClients = storage.WithStaticClients(s, c.StaticClients)
+		for i, sc := range c.StaticClients {
+			if sc.IDJAGPolicy != nil {
+				idJAGPolicies[clients[i].ID] = grants.IDJAGPolicy{
+					AllowedAudiences:  sc.IDJAGPolicy.AllowedAudiences,
+					AllowedScopes:     sc.IDJAGPolicy.AllowedScopes,
+					AudienceClientIDs: sc.IDJAGPolicy.AudienceClientIDs,
+				}
+			}
+			logger.Info("config static client", "client_name", clients[i].Name)
+		}
+		s, updateStaticClients = storage.WithStaticClients(s, clients)
 	}
 	if len(c.StaticPasswords) > 0 {
 		passwords := make([]storage.Password, len(c.StaticPasswords))
@@ -521,6 +512,17 @@ func runServe(options serveOptions) error {
 		logger.Info("config device requests", "valid_for", deviceRequests)
 		serverConfig.DeviceRequestsValidFor = deviceRequests
 	}
+	if c.OAuth2.TokenExchange.idJAGEnabled() {
+		serverConfig.IDJAG = &grants.IDJAGConfig{Policies: idJAGPolicies}
+		if c.Expiry.IDJAGTokens != "" {
+			idJAGTokens, err := time.ParseDuration(c.Expiry.IDJAGTokens)
+			if err != nil {
+				return fmt.Errorf("invalid config value %q for ID-JAG expiry: %v", c.Expiry.IDJAGTokens, err)
+			}
+			logger.Info("config ID-JAG tokens", "valid_for", idJAGTokens)
+			serverConfig.IDJAG.ValidFor = idJAGTokens
+		}
+	}
 	refreshTokenPolicy, err := tokens.NewRefreshTokenPolicy(
 		logger,
 		c.Expiry.RefreshTokens.DisableRotation,
@@ -755,15 +757,12 @@ func runServe(options serveOptions) error {
 			}
 
 			if updateStaticClients != nil {
-				for i, client := range reloadConfig.StaticClients {
-					if client.IDEnv != "" {
-						reloadConfig.StaticClients[i].ID = os.Getenv(client.IDEnv)
-					}
-					if client.SecretEnv != "" {
-						reloadConfig.StaticClients[i].Secret = os.Getenv(client.SecretEnv)
-					}
+				// ponytail: ID-JAG policies are read at startup only; a reload does not change them.
+				clients, err := staticClientsToStorage(reloadConfig.StaticClients)
+				if err != nil {
+					return err
 				}
-				updateStaticClients(reloadConfig.StaticClients)
+				updateStaticClients(clients)
 				logger.InfoContext(ctx, "static clients reloaded in storage")
 			}
 
@@ -812,7 +811,7 @@ func runServe(options serveOptions) error {
 
 	group.Add(run.SignalHandler(context.Background(), os.Interrupt, syscall.SIGTERM))
 	if err := group.Run(); err != nil {
-		if _, ok := err.(run.SignalError); !ok {
+		if !errors.Is(err, run.ErrSignal) {
 			return fmt.Errorf("run groups: %w", err)
 		}
 		logger.Info("shutdown now", "err", err)
@@ -1277,4 +1276,36 @@ func newAuthInterceptor(tokens []GRPCToken) grpc.UnaryServerInterceptor {
 
 		return handler(context.WithValue(ctx, callerKey{}, caller), req)
 	}
+}
+
+// staticClientsToStorage validates the configured static clients and resolves
+// their IDEnv and SecretEnv references. It is shared by startup and reload.
+func staticClientsToStorage(scs []staticClient) ([]storage.Client, error) {
+	clients := make([]storage.Client, len(scs))
+	for i, sc := range scs {
+		client := sc.Client
+		if client.Name == "" {
+			return nil, fmt.Errorf("invalid config: Name field is required for a client")
+		}
+		if client.ID == "" && client.IDEnv == "" {
+			return nil, fmt.Errorf("invalid config: ID or IDEnv field is required for a client")
+		}
+		if client.IDEnv != "" {
+			if client.ID != "" {
+				return nil, fmt.Errorf("invalid config: ID and IDEnv fields are exclusive for client %q", client.ID)
+			}
+			client.ID = os.Getenv(client.IDEnv)
+		}
+		if client.Secret == "" && client.SecretEnv == "" && !client.Public {
+			return nil, fmt.Errorf("invalid config: Secret or SecretEnv field is required for client %q", client.ID)
+		}
+		if client.SecretEnv != "" {
+			if client.Secret != "" {
+				return nil, fmt.Errorf("invalid config: Secret and SecretEnv fields are exclusive for client %q", client.ID)
+			}
+			client.Secret = os.Getenv(client.SecretEnv)
+		}
+		clients[i] = client
+	}
+	return clients, nil
 }

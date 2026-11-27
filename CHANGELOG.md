@@ -33,6 +33,29 @@ el remote `upstream`: numerar igual colisionaría en cuanto publiquen la siguien
 - **Aviso de recuperaciones de orchestrator sin confirmar**: una línea
   `ORCHESTRATOR RECOVERY NEEDS ACK` en el log del contenedor, con la orden para
   confirmarla.
+- **De upstream (sincronización de noviembre, hasta `2c8caf40`):** emisión de ID-JAG
+  (Identity Assertion JWT) en el token exchange, con su política por cliente estático
+  (`idJAGPolicy`), y `login_hint` que rellena el usuario en el formulario de contraseña.
+
+### Cambiado
+
+- **Conector OIDC: `allowedGroups` se aplica siempre** (upstream #5185, cambio
+  incompatible). Antes solo se comprobaba con `insecureEnableGroups: true`; sin él, la
+  lista se ignoraba y entraba cualquiera.
+  - **Impacto:** quien tenga `allowedGroups` sin `insecureEnableGroups` verá rechazados
+    a los usuarios de fuera de la lista, o a todos si el proveedor no envía el claim de
+    grupos. Ninguna configuración de este repositorio lo usa.
+- Go 1.27.4 en `go.mod` y en la imagen; golangci-lint 2.15.0; gRPC 1.85, x/net 0.63,
+  x/crypto 0.59 y alpine 3.24.4.
+
+### Seguridad
+
+- **De upstream:** el refresh se rechaza para una cuenta bloqueada (#5199); la
+  identidad del grant de password se guarda y su refresh funciona con sesiones; el
+  `sub` de userinfo tiene que coincidir con el del ID token en el conector OIDC
+  (#4828); no se registran los datos del conector en un refresh (#5067); el cliente se
+  autentica en `/device/code` (#5096); y se arreglan un bloqueo de `/token` y un panic
+  en la rotación de refresh tokens.
 
 ## [2.2.0] — 2026-10-11
 
