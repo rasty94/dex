@@ -8,7 +8,7 @@
 > sesiones e identidades, MFA nativo— está decidido y encendido; también en
 > [DONE.md](DONE.md).
 >
-> Última actualización: 2026-11-27
+> Última actualización: 2026-11-28
 > Imagen Docker: `ghcr.io/rasty94/dex:latest`
 > Repositorio: <https://github.com/rasty94/dex>
 
@@ -25,7 +25,8 @@
       API, que es lo que justificó la excepción. Portado a la forma que `storage/static.go`
       tiene allí —receptores por valor, sin recarga dinámica— y con `NewAPI` de seis
       argumentos; sus tests pasan sobre su árbol. DCO ✅, Snyk ✅, sin conflictos.
-      Abierta el 2026-09-03, esperando revisión.
+      Abierta el 2026-09-03, esperando revisión. Recordada el 2026-11-28: sigue sin
+      conflictos sobre `2c8caf40` y sus tests pasan en el árbol fusionado.
 
 ---
 
