@@ -1,0 +1,15 @@
+services:
+    keystone:
+        build: .
+        container_name: keystone
+        environment:
+            ADMIN_PASSWORD: admin-pass
+            # Base32. El codigo de cada momento se calcula con test-totp.py.
+            TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+        ports:
+            # 5050 y no 5000: en macOS el 5000 lo ocupa el receptor AirPlay.
+            - "127.0.0.1:5050:5000"
+        healthcheck:
+            test: ["CMD", "test", "-f", "/var/lib/keystone/.bootstrapped"]
+            interval: 5s
+            retries: 60
