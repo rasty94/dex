@@ -75,13 +75,6 @@ jobs:
           ETCD_ADVERTISE_CLIENT_URLS: http://0.0.0.0:2379
         options: --health-cmd "ETCDCTL_API=3 etcdctl --endpoints http://localhost:2379 endpoint health" --health-interval 10s --health-timeout 5s --health-retries 5
 
-      keystone:
-        image: openio/openstack-keystone:rocky
-        ports:
-          - 5000
-          - 35357
-        options: --health-cmd "curl --fail http://localhost:5000/v3" --health-interval 10s --health-timeout 5s --health-retries 5
-
       vault:
         image: hashicorp/vault:1.21
         ports:
@@ -171,11 +164,6 @@ jobs:
           DEX_LDAP_HOST: localhost
           DEX_LDAP_PORT: 3890
           DEX_LDAP_TLS_PORT: 6360
-
-          DEX_KEYSTONE_URL: http://localhost:${{ job.services.keystone.ports[5000] }}
-          DEX_KEYSTONE_ADMIN_URL: http://localhost:${{ job.services.keystone.ports[35357] }}
-          DEX_KEYSTONE_ADMIN_USER: demo
-          DEX_KEYSTONE_ADMIN_PASS: DEMO_PASS
 
           DEX_VAULT_ADDR: http://localhost:${{ job.services.vault.ports[8200] }}
           DEX_VAULT_TOKEN: root-token
