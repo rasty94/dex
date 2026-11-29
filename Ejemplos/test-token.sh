@@ -4,15 +4,13 @@ set -euo pipefail
 # Intercambia un token y valida el ID token resultante según OpenID (firma + claims JWT)
 # Usa el Python del venv por defecto; ajusta PYTHON_EXEC si es necesario.
 
-# UPSTREAM_TOKEN="gAAAAABplxqwuGIDcSfDqCV3Zj_iujFjX9FYxvL3Gs0_x680-T_BfiEk9cf0FL2mDN8oYgX8rGFo-hJO0yt4xfdFkRpefjTU2-Ubl4NvwYBSGlbFkKUh94vaUYhlXxJMWC3NuciA9TdPJ987HUGUhkFCUvN8qeVUotm8-tYD_GDvPN8DponXbOE"
-# UPSTREAM_TOKEN="gAAAAABplt7Z-yg_fIfUIbvGRH5XZc1_TnAWuFPLF1gWkb2VwDBGzh-Btx_pKjRnlES_ByK_jxG1I_stOMm0KAURo91kUB-Vkk1qAgaHJ_R8YMYP9TrdJ1Ue0gdUgiBoCjHt1x_4kkYR81SBg_1kg0Vy3O7huvD_DDSpEyZKEu1Mub1Tde7s9Oc"
 
-UPSTREAM_TOKEN="gAAAAABpl0AqWsTJ0ZhwjZoXZS9uaIR3BcJCSWGdWhRIc9M2XKu1iu20wyBYXRTgjR1cvW7U7SplLShhRkylvnkYuH1R8IQaRBbKztOr746tuy1wdaXzVZsQskG9pq2IhDvU5RHDWXw8HIYHt1Ddygcrld8HsxUMNnX5oVMDy4c6IZN9ptSlT5o"
+UPSTREAM_TOKEN="${UPSTREAM_TOKEN:?exporta UPSTREAM_TOKEN con el access token upstream}"
 # Configuración (se pueden sobrescribir vía entorno)
 # DEX_ISSUER="${DEX_ISSUER:-https://keystone-federadolab.frikiteam.es:5554/dex}"
 DEX_ISSUER="${DEX_ISSUER:-https://soax2-centdev.frikiteam.es:5556/dex}"
 CLIENT_ID="${CLIENT_ID:-commvault-client}"
-CLIENT_SECRET="${CLIENT_SECRET:-C0mmv4ultS3cr3t}"
+CLIENT_SECRET="${CLIENT_SECRET:?exporta CLIENT_SECRET del cliente OIDC}"
 VERIFY_SSL="${VERIFY_SSL:-true}"
 PYTHON_EXEC="${PYTHON_EXEC:-/root/dex/venv/bin/python}"
 
