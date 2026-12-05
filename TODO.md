@@ -230,3 +230,72 @@
 - [ ] **Normalización desigual.** Upstream normaliza los grupos de contraseña (ordena,
       quita duplicados, rechaza vacíos) y nada más: ni las listas de cliente ni los
       scopes de conector. El mismo razonamiento que el punto anterior.
+
+## Mejoras propuestas (análisis 2026-11-28)
+> Solo puntos nuevos, no repetidos de las secciones anteriores ni de DONE.md.
+
+### Alta
+- [ ] **El rol `dex`/`mariadb`/`valkey` acepta los valores de ejemplo.** `ansible/inventories/ejemplo/group_vars/all.yml:10-41` trae `cambiame-sin-simbolo-dolar`, `cambiame-igual`, `cambiame-tambien` y ningún rol comprueba que se hayan cambiado (`grep cambiame ansible/roles` = 0). Añadir un `ansible.builtin.assert` en `tasks/main.yml` de cada rol que falle si la contraseña contiene `cambiame` o es vacía, y enseñar `ansible-vault` en el README del inventario.
+- [ ] **La imagen Docker no tiene `HEALTHCHECK`** (`Dockerfile`, etapa final con `USER dex:dex`, línea ~91). Dex expone `/healthz`; el dashboard, `/readyz` (hay `readyz_test.go`). Al ser distroless no hay curl: añadir un subcomando `docker-entrypoint healthcheck` o documentar el probe en los compose.
+
+### Media
+- [ ] **Tests de `cmd/dex-dashboard/writes.go` (951 líneas, el fichero que más escribe estado) solo existen de rebote** en `auth_test.go`/`handlers_test.go`; no hay `writes_test.go`, `export_test.go` ni `dex_test.go` (357 y 133 líneas). Cubrir: validación de formularios, rechazo sin CSRF/rol de escritura y el export.
+- [ ] **El dashboard solo marca la cookie `Secure` si `BaseURL` empieza por `https://`** (`auth.go:195`). Tras un proxy TLS que reescriba el host el flag se pierde en silencio; avisar en el arranque si `Listen` no es loopback y `BaseURL` es http, o añadir opción `cookie_secure`.
+- [ ] **El job `ansible` de `ci.yaml:204` solo hace lint.** Añadir Molecule/`--check` con contenedor para al menos `valkey` e `internal_ca`, que son los que cambian más y hoy dependen de pruebas manuales (`.converge/`).
+- [ ] **`references/dex 2` (182 MB) y `graphify-out` (196 MB) están en el árbol de trabajo** (ignorados por git, pero se cuelan en búsquedas, indexadores y backups): moverlos fuera del repo o excluirlos en `.dockerignore`/editor.
+
+### Baja
+- [ ] **`ansible/CHANGELOG.md` y `CHANGELOG.md` de la raíz** se mantienen a mano por separado; generar el de la colección desde el de la etiqueta `fork-vX.Y.Z` (`release.yaml:42` ya valida solo `galaxy.yml`).
+- [ ] **`Ejemplos/` frente a `examples/`** (carpetas casi homónimas, una upstream y otra propia, con `test-commvault.sh`/`test-token.sh`): unificar nombres o enlazar desde README para no duplicar docs.
+
+## Lint (2026-11-29)
+
+Hallazgos de linters revisados (detalle y metodología en [lint-status.md](../lint-status.md)). Revisión rápida: confirmar antes de corregir.
+
+- [ ] (actionlint) **BUG** `ci.yaml:130, 136, 142, 148, 154, 160, 162, 168, 170` — `job.services.<svc>.ports[NNNN]` con índice numérico; actionlint marca el tipo inválido (las claves de `ports` son strings). Probablemente la expresión se evalúa vacía y las variables `DEX_*_PORT` / `DEX_*_ADDR` quedan sin puerto. Usar `ports['3306']` etc. Verificar en un run.
+
+## Seguridad (2026-11-29)
+
+Hallazgos de escáneres de seguridad revisados (detalle en [security-status.md](../security-status.md)). Solo CRÍTICO/ALTO/MEDIO; confirmar antes de corregir.
+
+- [ ] (secretos) **ALTO** `dex/references/dex 2/sonar.ps1:1` — token de SonarQube con formato `sqa_` (44 caracteres) embebido en una línea `docker run`. Está ignorado por git y sin historia, pero es un token de análisis activo con formato real. Arreglo: revocarlo en SonarQube y usar variable de entorno o secret store.
+- [x] (atribución corregida 2026-12-05) Las claves SSH demo son de `VyOS/vyos-automation` y ya están en su `TODO.md`; el token SonarQube de `sonar.ps1` es el hallazgo de la línea anterior.
+- [ ] (dependencias) **ALTO** `dex/api/v2/go.mod` — golang.org/x/net v0.60.0 → v0.62.0 (CVE-2026-78661, DoS en x/net/html); transitivo (`// indirect`), runtime del módulo API; llamado: sin datos. Bump: `go get golang.org/x/net@v0.62.0` + `go mod tidy`.
+- [ ] (secretos) **MEDIO** `dex/Ejemplos/test-commvault.sh:4` — JWT RS256 con claims de usuario real (nombre y email). Está caducado (exp en 2026), pero es un token con formato real y datos personales. Versionado, con 2 commits de historia. Está duplicado en `dex/references/dex 2/Ejemplos-Oasix/test-commvault.sh:4`. Arreglo: revocar sesiones del usuario en el IdP, sustituir por placeholder y purgar historia.
+- [ ] (secretos) **MEDIO** `dex/Ejemplos/test-token.sh:10` — token opaco de 183 caracteres en un script de intercambio OIDC. No lo he verificado porque no ejecuté nada. Versionado, con 2 commits de historia. Está duplicado en `dex/references/dex 2/Ejemplos-Oasix/test-token.sh:10`. Arreglo: si sigue vivo, revocarlo. Usar variable de entorno y purgar historia.
+- [ ] (secretos) **MEDIO** `dex/ansible/inventories/local/group_vars/all.yml:5` y `:20` a `:23` — hallazgo fuera de gitleaks: contraseñas en texto plano (`dex_storage_password` en la línea 5 y MariaDB root, repl, probe y orchestrator en las líneas 20 a 23) y versionadas en el repo público. El propio fichero dice que son de entorno local, pero el patrón es reutilizable. Arreglo: moverlas a ansible-vault o variables de entorno y rotarlas.
+- [ ] (secretos) **MEDIO** `dex/internal-ca/ca-key.pem:1` y `dex/ansible/inventories/local/.internal-ca/ca-key.pem:1` — clave privada de CA RSA 4096 de la PKI local. No versionada y sin historia (gitignored). Quien la tenga puede firmar certificados aceptados por los servicios locales. Arreglo: mantenerla fuera de cualquier copia compartida y regenerar la CA si ha salido del equipo.
+- [ ] (secretos) **MEDIO** JWT caducado y token opaco en `dex/Ejemplos` (repo público, con historia). Contraseñas de MariaDB en texto plano en `dex/ansible/.../group_vars/all.yml`. CA local de dex. `MH_CRYPTO_MASTER_KEY` y contraseñas débiles en el `.env` de migration-hub, ignorado. Passkey de FAH en DietPi.
+
+## Estado git (2026-11-29)
+- [ ] Diverge: 4 commits locales sin subir a `origin/master` y upstream/master trae 1 commit nuevo. Hacer `git push origin master` y luego merge/rebase manual de `upstream/master` (no se tocó).
+
+## Plan de tareas (2026-12-05)
+
+Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lint-status.md, security-status.md, git status/branch/log (solo lectura, sin fetch)
+
+### Prioridad alta
+- [ ] Revisar el diff sin commitear de `TODO.md` (39 líneas: secciones 2026-11-28 y 2026-11-29) y decidir si se commitea en `master`; el TODO de dex está versionado y el push requiere permiso expreso (`CLAUDE.md`, Reglas del repo)
+- [ ] Marcar como hechas en `TODO.md` las tareas ya resueltas: x/net en `api/v2/go.mod:11` ya está en v0.62.0 (6239037e); tokens de `Ejemplos/test-commvault.sh` y `Ejemplos/test-token.sh:8` sustituidos por variables de entorno (e267ec78); credenciales rotadas (REVISAR.md:9); el BUG de actionlint `ci.yaml:130-170` es falso positivo (REVISAR.md:62); y "Estado git": `master` ya coincide con `origin/master` (0/0)
+- [ ] Anotar en `TODO.md` la divergencia actual con upstream sin fusionar: `master` va 208 por delante y 4 por detrás de `upstream/master` (refs locales del último fetch); el merge manual queda pendiente de decisión del usuario (AGENTS.md raíz)
+
+### Prioridad media
+- [ ] Decidir si se purga la historia pública de `Ejemplos/test-commvault.sh` (el JWT caducado con nombre y email de un usuario real sigue en 2 commits aunque ya no esté en el árbol) o se acepta el riesgo; por verificar si ese token afecta a datos personales de terceros (security-status.md:99)
+- [ ] Verificar si `ansible/inventories/local/group_vars/all.yml:5` y `:20-23` (contraseñas `converge*sinsimbolo`, versionadas en repo público) solo sirven al laboratorio local; si es así, documentarlo en el propio fichero, si no, pasarlas a vault
+- [ ] Verificar si `getPagination` en `connector/github/github.go:594-602` sigue la cabecera `Link` sin comprobar el host (security-status.md:337); por verificar, y si se confirma, anotarlo como candidato para upstream (código suyo)
+- [ ] Comprobar si la rama local `master-pre-upstream-sync` (c76e8357; 87 commits que no están en `master` ni son ancestro de `fork-v2.0.0`) tiene algo que el re-port no cubra antes de borrarla; por verificar
+- [ ] Leer `CLAUDE.md` (Reglas del repo: nada a `dexidp/dex` sin decisión del usuario, parche portado a su árbol y tests en worktree sobre `upstream/master`) y `CONTRIBUTING.md:115-124` (DCO, `git commit -s`) antes de enviar cualquier cosa a upstream
+
+### Prioridad baja
+- [ ] Anotar como candidatos para upstream (son ficheros suyos, no parchear aquí) el `ClusterRole` con `resources: ["*"]`/`verbs: ["*"]` de `examples/k8s/dex.yaml:146` y el `apk add` sin `--no-cache` de `Dockerfile:11` (security-status.md:419-421)
+
+### Bloqueado / espera externa
+- [ ] Esperar revisión de [dexidp/dex#5000](https://github.com/dexidp/dex/pull/5000) (abierto desde 2026-09-03, ping el 2026-11-28); mantener la rama `upstream-purge-atomic` (a64d79c3) hasta que se fusione o cierre (mantenedores de dexidp/dex)
+
+
+## Hallazgo movido desde vyos-build (2026-12-05)
+
+- [ ] (IaC) **MEDIO** `examples/k8s/dex.yaml:146` (KSV-0046 CRITICAL) — `ClusterRole` con `resources: ["*"]` y `verbs: ["*"]` sobre `dex.coreos.com`. Limitado a su API group, pero es un ejemplo que se copia. Arreglo: listar recursos y verbos concretos. _(movido desde vyos-build, 2026-12-05: el hallazgo es de este repo)_
+
+## Hecho (2026-12-05)
+- [x] Diff de `TODO.md`, plan de tareas y hallazgo movido commiteados; corregida la atribución de las claves SSH demo (eran de `vyos-automation`).
