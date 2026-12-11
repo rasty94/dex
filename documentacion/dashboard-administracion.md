@@ -665,24 +665,39 @@ va a integrar una aplicación.
 
 ## 12. Rutas
 
+Leyenda de la columna «Protegida»: **sí** es sesión de administrador; **escritura**,
+estar en `writeGroups`/`writeEmails`; **login reciente**, haber entrado hace menos de
+`reauthWindow`. Las rutas marcadas *confirmar* responden al `GET` con una página de
+confirmación y hacen el cambio con el `POST`, que es el único que lleva CSRF.
+
 | Ruta | Protegida | Qué hace |
 | ---- | :-------: | -------- |
 | `/` | sí | Overview |
 | `/clients` | sí | Clientes OAuth2 |
+| `/clients/new`, `/clients/edit` | sí + escritura | Formulario de alta o edición |
+| `/clients/save` | sí + escritura + CSRF | Crea o actualiza un cliente (`POST`) |
+| `/clients/delete` | sí + escritura + login reciente, *confirmar* | Borra un cliente |
 | `/connectors` | sí | Conectores configurados |
+| `/connectors/new`, `/connectors/edit` | sí + escritura | Formulario de alta o edición |
+| `/connectors/save` | sí + escritura + CSRF | Crea o actualiza un conector (`POST`) |
+| `/connectors/reload` | sí + escritura + CSRF | Pide a Dex que recargue su configuración (`POST`) |
+| `/connectors/delete` | sí + escritura + login reciente, *confirmar* | Borra un conector |
+| `/connectors/sign-out` | sí + escritura + login reciente, *confirmar* | Cierra las sesiones de un conector |
 | `/users` | sí | Usuarios del password DB |
+| `/users/new`, `/users/edit` | sí + escritura | Formulario de alta o edición |
+| `/users/save` | sí + escritura + CSRF | Crea o actualiza un usuario local (`POST`) |
+| `/users/delete` | sí + escritura + login reciente, *confirmar* | Borra un usuario local |
 | `/sessions` | sí | Identidad, factores, consentimientos, navegadores y refresh tokens |
 | `/sessions/revoke` | sí + escritura + CSRF | Revoca un refresh token (`POST`) |
 | `/sessions/end` | sí + escritura + CSRF | Cierra un navegador (`POST`) |
 | `/sessions/revoke-consent` | sí + escritura + CSRF | Retira un consentimiento (`POST`) |
 | `/sessions/mfa-delete` | sí + escritura + login reciente + CSRF | Quita un segundo factor (`POST`) |
-| `/sessions/revoke-all` | sí + escritura + login reciente | Revoca todos los refresh tokens |
-| `/sessions/end-all` | sí + escritura + login reciente | Cierra todos los navegadores |
-| `/sessions/purge` | sí + escritura + login reciente | Borrado RGPD de la identidad |
+| `/sessions/revoke-all` | sí + escritura + login reciente, *confirmar* | Revoca todos los refresh tokens |
+| `/sessions/end-all` | sí + escritura + login reciente, *confirmar* | Cierra todos los navegadores |
+| `/sessions/purge` | sí + escritura + login reciente, *confirmar* | Borrado RGPD de la identidad |
+| `/export` | sí + escritura + login reciente, *confirmar* | Descarga la configuración en YAML |
 | `/status` | sí | Salud y métricas de Dex |
 | `/discovery` | sí | Documento de discovery de Dex |
-| `/connectors/sign-out` | sí + escritura + login reciente | Cierra las sesiones de un conector |
-| `/export` | sí + escritura + login reciente | Descarga la configuración en YAML |
 | `/logout` | sí + CSRF | Cierra la sesión (`POST`) |
 | `/callback` | no | Retorno del login OIDC |
 | `/healthz` | no | Sonda de vida: el proceso está arriba |
