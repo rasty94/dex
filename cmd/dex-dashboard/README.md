@@ -1,70 +1,101 @@
 # dex-dashboard
 
-A read-only administration panel for a dex server.
+Panel de administración para un servidor dex: enseña su estado y, a quien tenga
+permiso de escritura, le deja cambiarlo.
 
 > **Cómo funciona por dentro** — arquitectura, flujo de autenticación, sesiones,
 > operación y diagnóstico: [documentacion/dashboard-administracion.md](../../documentacion/dashboard-administracion.md).
 
-It is a **separate binary** from dex on purpose: dex is the identity provider, and
-a bug in a management UI should not be a bug in the IdP. The dashboard talks to
-dex over the gRPC API, keeps the admin token server-side, and authenticates its
-own users against dex itself.
+Es un **binario aparte** de dex a propósito: dex es el proveedor de identidad, y un
+fallo en una interfaz de gestión no debe ser un fallo del IdP. El panel habla con
+dex por la API gRPC, guarda el token de administración en el servidor y autentica a
+sus propios usuarios contra el mismo dex.
 
-## What it shows
+## Qué hace
 
-| View | Contents |
-| ---- | -------- |
-| Overview | dex version, counts of clients, local users and connectors |
-| Clients | OAuth2 clients, their type and redirect URIs |
-| Connectors | configured connectors (id, type, name) |
-| Local users | dex's password DB, with each user's groups |
-| Sessions | a user's refresh tokens, looked up by `sub` |
+| Vista | Qué enseña | Qué se puede cambiar (con escritura) |
+| ----- | ---------- | ------------------------------------ |
+| Overview | versión de dex, número de clientes, usuarios locales y conectores, y tu nivel de acceso | — |
+| Clients | clientes OAuth2, su tipo y sus redirect URIs | crear, editar, borrar |
+| Connectors | conectores configurados (id, tipo, nombre) | crear, editar, borrar, recargar la configuración, cerrar las sesiones de un conector |
+| Local users | el password DB de dex, con los grupos de cada usuario | crear, editar, borrar |
+| Sessions | de un usuario buscado por `sub`: identidad, segundos factores, consentimientos, navegadores y refresh tokens | revocar tokens, cerrar navegadores, retirar consentimientos, quitar un segundo factor, borrado RGPD |
+| Status | salud y métricas de dex | — |
+| Discovery | el documento de discovery de dex | — |
 
-**Nothing here can change dex's state.** Writes are phase two of the plan in
-[TODO.md](../../TODO.md).
+Además, `/export` descarga la configuración en YAML. La tabla completa de rutas
+está en la [documentación](../../documentacion/dashboard-administracion.md#12-rutas).
 
-## What it is not
+## Permisos
 
-The **Local users** view lists dex's password DB and nothing else. Users who sign
-in through Keystone, LDAP, GitHub or any other connector live in that provider;
-dex neither creates nor deletes them, so they cannot be managed from here.
+- **Entrar**: `admin.groups` o `admin.emails`.
+- **Escribir**: `admin.writeGroups` o `admin.writeEmails`. Leer no implica escribir.
+  **Si las dos se dejan vacías, el panel es de solo lectura para todo el mundo**, que
+  es el valor por defecto.
+- Las listas se evalúan en cada petición: quitar a alguien de `writeGroups` surte
+  efecto en su siguiente clic, aunque su sesión siga abierta.
+- Las acciones destructivas (borrar, revocar o cerrar todo, borrado RGPD, quitar un
+  segundo factor, exportar) piden además un login reciente, de hace menos de
+  `admin.reauthWindow` (15 min por defecto). Si es más antiguo, la página de
+  confirmación (`GET`) manda a volver a entrar en dex, y un `POST` directo recibe `403`.
 
-## Running it
+## Qué no es
 
-```
+La vista **Local users** lista el password DB de dex y nada más. Los usuarios que
+entran por Keystone, LDAP, GitHub o cualquier otro conector viven en ese proveedor;
+dex no los crea ni los borra, así que no se gestionan desde aquí.
+
+## Arrancarlo
+
+```sh
 go build ./cmd/dex-dashboard
 ./dex-dashboard --config dashboard.yaml
 ```
 
-Start from [config.example.yaml](config.example.yaml). Three things have to line
-up before it will start:
+Parte de [config.example.yaml](config.example.yaml). Antes de arrancar tienen que
+cuadrar tres cosas:
 
-1. **dex's gRPC API is enabled** and reachable at `dex.grpcAddress`.
-2. **The dashboard is registered as a client in dex**, with
-   `<baseURL>/callback` among its `redirectURIs`.
-3. **`admin.groups` or `admin.emails` is set.** The dashboard refuses to start
-   without one: an admin panel that admits every authenticated user has no gate
-   at all.
+1. **La API gRPC de dex está activada** y accesible en `dex.grpcAddress`.
+2. **El panel está registrado como cliente en dex**, con `<baseURL>/callback` entre
+   sus `redirectURIs`.
+3. **`admin.groups` o `admin.emails` está definido.** Sin ninguno, el panel se niega
+   a arrancar: un panel de administración que deja entrar a cualquier usuario
+   autenticado no tiene puerta.
 
-The connector view additionally needs dex's `api_connectors_crud` feature flag;
-without it that view reports the flag rather than failing the whole page.
+La vista de conectores necesita además el feature flag `api_connectors_crud` de dex
+(`DEX_API_CONNECTORS_CRUD=true`); sin él, esa vista avisa del flag en lugar de
+romper la página entera.
 
-## Security notes
+## Notas de seguridad
 
-- The gRPC admin token stays in this process. Browsers only ever hold an opaque
-  session id.
-- Sessions live in memory: a restart asks for a fresh login, and the panel does
-  not survive being replicated. That is a deliberate trade — nothing to encrypt,
-  nothing to rotate.
-- Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` whenever
-  `baseURL` is HTTPS.
-- Logout is a POST behind a CSRF token; the check is in place ahead of the
-  writes that arrive in phase two.
-- A refused login is logged with the identity that was refused.
+- El token de administración gRPC no sale de este proceso. El navegador solo tiene un
+  id de sesión opaco.
+- Las sesiones viven en memoria salvo que se configure `valkey`: entonces se
+  comparten entre réplicas del panel y sobreviven a un reinicio. **Quien pueda
+  escribir en ese Valkey puede darse acceso de administrador**, porque la sesión lleva
+  el correo y los grupos de los que salen los permisos: autentica la conexión.
+- Una sesión dura como mucho `admin.sessionTTL` (8 h) y caduca tras `admin.idleTTL`
+  (1 h) sin uso.
+- Las cookies de sesión son `HttpOnly`, `SameSite=Lax`, y `Secure` siempre que
+  `baseURL` sea HTTPS.
+- Todo formulario que escribe, y el logout, va por `POST` con token CSRF.
+- Los inicios de sesión están limitados a 10 por minuto y dirección; con Valkey, el
+  límite es común a todas las réplicas. `trustForwardedFor` hace que cuente la
+  dirección de `X-Forwarded-For`: actívalo solo si un proxy de confianza pone esa
+  cabecera en todas las peticiones. Si no, cualquiera la falsea y estrena contador en
+  cada intento.
+- Un login rechazado queda en el log con la identidad rechazada.
 
-## Known gap
+## Auditoría
 
-dex's gRPC API is protected by a **single shared token with no identity**. The
-dashboard logs which administrator performed an action, but dex only ever sees
-"the token". Before the panel is allowed to write, the API needs to distinguish
-named tokens so the audit trail means something.
+La API gRPC de dex autentica un **token compartido, no a una persona**. El panel
+manda en cada llamada la cabecera `x-dex-actor` con el administrador autenticado, y
+dex la registra junto a cada operación que cambia estado:
+
+```text
+msg="gRPC API call" method=DeleteConnector actor=jane@example.com
+```
+
+Dex **no verifica** esa identidad: es un cliente que ya tiene poder total diciendo
+quién pidió la acción. Falta que dex distinga tokens con nombre, para que un cliente
+distinto del panel también quede identificado; está anotado en [TODO.md](../../TODO.md).
