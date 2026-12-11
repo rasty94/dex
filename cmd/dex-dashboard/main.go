@@ -1,4 +1,4 @@
-// Command dex-dashboard is a read-only administration panel for a dex server.
+// Command dex-dashboard is an administration panel for a dex server.
 //
 // It is deliberately a separate binary from dex: dex is the identity provider,
 // and a bug in a management UI should not be a bug in the IdP. The dashboard

@@ -478,8 +478,7 @@ func (a *authenticator) requireWrite(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// requireCSRF protects mutating requests. Phase one is read-only apart from
-// logout, but the check lands with the first form rather than after it.
+// requireCSRF protects mutating requests: every write form and logout.
 func (a *authenticator) requireCSRF(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		sess := sessionFrom(r.Context())

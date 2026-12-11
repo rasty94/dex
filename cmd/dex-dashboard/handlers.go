@@ -21,7 +21,7 @@ import (
 //go:embed templates/*.html
 var templateFS embed.FS
 
-// dashboard serves the read-only views. Every handler is wrapped by
+// dashboard serves the panel's views and writes. Every handler is wrapped by
 // requireAdmin, so a nil session here is a programming error, not a state to
 // render around.
 type dashboard struct {
