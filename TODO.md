@@ -8,7 +8,7 @@
 > sesiones e identidades, MFA nativo— está decidido y encendido; también en
 > [DONE.md](DONE.md).
 >
-> Última actualización: 2026-11-28
+> Última actualización: 2026-12-11
 > Imagen Docker: `ghcr.io/rasty94/dex:latest`
 > Repositorio: <https://github.com/rasty94/dex>
 
@@ -288,6 +288,7 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 
 ### Prioridad baja
 - [ ] Anotar como candidatos para upstream (son ficheros suyos, no parchear aquí) el `ClusterRole` con `resources: ["*"]`/`verbs: ["*"]` de `examples/k8s/dex.yaml:146` y el `apk add` sin `--no-cache` de `Dockerfile:11` (security-status.md:419-421)
+- [ ] Candidato para upstream: `TestHomeAssetURLsUnderNestedIssuerPath` (#5265) falla en `upstream/master` (68029d97) porque su regex exige `main.css"` y #5226 añadió `?v=` detrás; aquí se arregló con `[?"]` en el merge 4bd240ea. Es probable que lo vean en su CI: mirar en el próximo merge si ya lo corrigieron y quedarse con su versión
 
 ### Bloqueado / espera externa
 - [ ] Esperar revisión de [dexidp/dex#5000](https://github.com/dexidp/dex/pull/5000) (abierto desde 2026-09-03, ping el 2026-11-28); mantener la rama `upstream-purge-atomic` (a64d79c3) hasta que se fusione o cierre (mantenedores de dexidp/dex)
