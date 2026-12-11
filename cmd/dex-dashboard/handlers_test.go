@@ -94,6 +94,38 @@ func TestPagesRenderTheirOwnContent(t *testing.T) {
 	}
 }
 
+// The overview's Access row must follow the signed-in account, not claim the
+// panel is read-only for everybody.
+func TestOverviewAccessFollowsSession(t *testing.T) {
+	d, err := newDashboard(nil, nil, nil, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := struct {
+		Version                             *api.VersionResp
+		Clients, LocalUsers, ConnectorCount int
+	}{Version: &api.VersionResp{}}
+
+	for _, tc := range []struct {
+		name string
+		sess *session
+		want string
+	}{
+		{"writer", &session{Email: "admin@example.com", CanWrite: true}, "Read and write."},
+		{"reader", &session{Email: "lectura@example.com"}, "Read only. Your account"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req = req.WithContext(context.WithValue(req.Context(), sessionCtxKey, tc.sess))
+			rr := httptest.NewRecorder()
+			d.render(rr, req, "overview.html", page{Title: "Overview", Nav: "overview", Data: data})
+			if body := rr.Body.String(); !strings.Contains(body, tc.want) {
+				t.Errorf("Access row missing %q", tc.want)
+			}
+		})
+	}
+}
+
 // A failing dex call must render the page with an explanation, not a blank 500.
 func TestRenderListShowsTheError(t *testing.T) {
 	d, err := newDashboard(nil, nil, nil, testLogger())

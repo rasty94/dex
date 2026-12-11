@@ -17,7 +17,7 @@
 <div class="card">
   <table>
     <tr><th>API version</th><td class="mono">{{ .Version.Api }}</td></tr>
-    <tr><th>Access</th><td>Read only. Nothing on this panel can change dex's state yet.</td></tr>
+    <tr><th>Access</th><td>{{ with $.Session }}{{ if .CanWrite }}Read and write. Deleting asks you to sign in again unless you signed in recently.{{ else }}Read only. Your account can see this panel but not change dex's state.{{ end }}{{ else }}Read only.{{ end }}</td></tr>
   </table>
 </div>
 {{ end }}
