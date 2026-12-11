@@ -4,6 +4,9 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Re-runs CI by hand: pushes made while Actions was off never get a run.
+  # Artifacts are built but not published; publishing stays tied to push.
+  workflow_dispatch:
 
 permissions:
   contents: read
