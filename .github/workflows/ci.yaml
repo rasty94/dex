@@ -130,47 +130,47 @@ jobs:
           DEX_MYSQL_USER: root
           DEX_MYSQL_PASSWORD: root
           DEX_MYSQL_HOST: 127.0.0.1
-          DEX_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
+          DEX_MYSQL_PORT: ${{ job.services.mysql.ports['3306'] }}
 
           DEX_MYSQL_ENT_DATABASE: dex
           DEX_MYSQL_ENT_USER: root
           DEX_MYSQL_ENT_PASSWORD: root
           DEX_MYSQL_ENT_HOST: 127.0.0.1
-          DEX_MYSQL_ENT_PORT: ${{ job.services.mysql-ent.ports[3306] }}
+          DEX_MYSQL_ENT_PORT: ${{ job.services.mysql-ent.ports['3306'] }}
 
           DEX_MYSQL8_DATABASE: dex
           DEX_MYSQL8_USER: root
           DEX_MYSQL8_PASSWORD: root
           DEX_MYSQL8_HOST: 127.0.0.1
-          DEX_MYSQL8_PORT: ${{ job.services.mysql8.ports[3306] }}
+          DEX_MYSQL8_PORT: ${{ job.services.mysql8.ports['3306'] }}
 
           DEX_MYSQL8_ENT_DATABASE: dex
           DEX_MYSQL8_ENT_USER: root
           DEX_MYSQL8_ENT_PASSWORD: root
           DEX_MYSQL8_ENT_HOST: 127.0.0.1
-          DEX_MYSQL8_ENT_PORT: ${{ job.services.mysql8-ent.ports[3306] }}
+          DEX_MYSQL8_ENT_PORT: ${{ job.services.mysql8-ent.ports['3306'] }}
 
           DEX_POSTGRES_DATABASE: postgres
           DEX_POSTGRES_USER: postgres
           DEX_POSTGRES_PASSWORD: postgres
           DEX_POSTGRES_HOST: localhost
-          DEX_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+          DEX_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
 
           DEX_POSTGRES_ENT_DATABASE: postgres
           DEX_POSTGRES_ENT_USER: postgres
           DEX_POSTGRES_ENT_PASSWORD: postgres
           DEX_POSTGRES_ENT_HOST: localhost
-          DEX_POSTGRES_ENT_PORT: ${{ job.services.postgres-ent.ports[5432] }}
+          DEX_POSTGRES_ENT_PORT: ${{ job.services.postgres-ent.ports['5432'] }}
 
-          DEX_ETCD_ENDPOINTS: http://localhost:${{ job.services.etcd.ports[2379] }}
+          DEX_ETCD_ENDPOINTS: http://localhost:${{ job.services.etcd.ports['2379'] }}
 
           DEX_LDAP_HOST: localhost
           DEX_LDAP_PORT: 3890
           DEX_LDAP_TLS_PORT: 6360
 
-          DEX_VAULT_ADDR: http://localhost:${{ job.services.vault.ports[8200] }}
+          DEX_VAULT_ADDR: http://localhost:${{ job.services.vault.ports['8200'] }}
           DEX_VAULT_TOKEN: root-token
-          DEX_OPENBAO_ADDR: http://localhost:${{ job.services.openbao.ports[8210] }}
+          DEX_OPENBAO_ADDR: http://localhost:${{ job.services.openbao.ports['8210'] }}
           DEX_OPENBAO_TOKEN: root-token
 
           DEX_KUBERNETES_CONFIG_PATH: ~/.kube/config

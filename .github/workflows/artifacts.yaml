@@ -222,7 +222,7 @@ jobs:
       - name: Prepare image fs for scanning
         run: |
           image_ref=${{ steps.extract-oci.outputs.value != '' && steps.extract-oci.outputs.value || steps.image-ref.outputs.value }}
-          docker export $(docker create --rm $image_ref) -o docker-image.tar
+          docker export "$(docker create --rm "$image_ref")" -o docker-image.tar
 
           mkdir -p docker-image
           tar -xf docker-image.tar -C docker-image
@@ -231,7 +231,7 @@ jobs:
       ## To avoid the trivy-db becoming outdated, we save the cache for one day
       - name: Get data
         id: date
-        run: echo "date=$(date +%Y-%m-%d)" >> $GITHUB_OUTPUT
+        run: echo "date=$(date +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Restore trivy cache
         id: trivy-cache
