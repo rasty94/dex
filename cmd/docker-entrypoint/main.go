@@ -7,21 +7,30 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // configTemplateEnv carries the path of the template the config was rendered
 // from. dex serve reads it on reload; keep the name in sync with cmd/dex.
 const configTemplateEnv = "DEX_CONFIG_TEMPLATE"
 
+// healthcheckTimeout bounds the whole probe, body included.
+const healthcheckTimeout = 3 * time.Second
+
 func main() {
 	// Note that this docker-entrypoint program is args[0], and it is provided with the true process
 	// args.
 	args := os.Args[1:]
+	if isHealthcheck(args) {
+		os.Exit(healthcheck(args[1:], os.Stderr))
+	}
 	if len(args) == 0 {
 		fmt.Println("error: no args passed to entrypoint")
 		os.Exit(1)
@@ -31,6 +40,34 @@ func main() {
 		fmt.Println("error:", err.Error())
 		os.Exit(1)
 	}
+}
+
+// isHealthcheck reports whether args invoke the healthcheck subcommand. Only the
+// first argument counts, so "dex healthcheck" still goes to dex.
+func isHealthcheck(args []string) bool {
+	return len(args) > 0 && args[0] == "healthcheck"
+}
+
+// healthcheck GETs the single URL in args and returns 0 for a 2xx response and
+// 1 otherwise. It is the container probe: the distroless image has no shell,
+// wget or curl.
+func healthcheck(args []string, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "usage: docker-entrypoint healthcheck <url>")
+		return 1
+	}
+	client := &http.Client{Timeout: healthcheckTimeout}
+	resp, err := client.Get(args[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "healthcheck failed: %v\n", err)
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		fmt.Fprintf(stderr, "healthcheck failed: %s answered %s\n", args[0], resp.Status)
+		return 1
+	}
+	return 0
 }
 
 func realExec(args ...string) error {

@@ -105,7 +105,10 @@ services:
         networks:
             - dex-network
         healthcheck:
-            test: ["CMD", "wget", "-qO-", "http://localhost:5556/healthz"]
+            # La imagen distroless no trae wget ni curl: la sonda la hace el propio
+            # entrypoint. /healthz está en el listener de telemetría (5558); en el
+            # puerto web cuelga del path del issuer (/dex/healthz).
+            test: ["CMD", "/usr/local/bin/docker-entrypoint", "healthcheck", "http://127.0.0.1:5558/healthz"]
             interval: 30s
             timeout: 5s
             retries: 3

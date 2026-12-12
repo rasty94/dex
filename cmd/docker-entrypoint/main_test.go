@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -165,5 +168,73 @@ func TestRunExportsTemplatePath(t *testing.T) {
 	require(run([]string{"dex", "version"}, noop, noWhich, gomplate))
 	if got := os.Getenv(configTemplateEnv); got != "" {
 		t.Errorf("%s set without templating: %q", configTemplateEnv, got)
+	}
+}
+
+func TestHealthcheck(t *testing.T) {
+	serve := func(status int) *httptest.Server {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		}))
+		t.Cleanup(s.Close)
+		return s
+	}
+	ok := serve(http.StatusOK)
+	broken := serve(http.StatusInternalServerError)
+	gone := serve(http.StatusOK)
+	gone.Close()
+
+	tests := []struct {
+		name     string
+		args     []string
+		wantCode int
+	}{
+		{name: "2xx", args: []string{ok.URL + "/healthz"}, wantCode: 0},
+		{name: "500", args: []string{broken.URL + "/healthz"}, wantCode: 1},
+		{name: "unreachable", args: []string{gone.URL + "/healthz"}, wantCode: 1},
+		{name: "no url", args: nil, wantCode: 1},
+		{name: "extra argument", args: []string{ok.URL + "/healthz", "extra"}, wantCode: 1},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var stderr bytes.Buffer
+			if got := healthcheck(test.args, &stderr); got != test.wantCode {
+				t.Errorf("healthcheck(%q) = %d, want %d (stderr: %q)", test.args, got, test.wantCode, stderr.String())
+			}
+			if test.wantCode != 0 && strings.Count(stderr.String(), "\n") != 1 {
+				t.Errorf("failure should print one stderr line, got %q", stderr.String())
+			}
+		})
+	}
+}
+
+// Anything but a leading "healthcheck" must keep the old path: templating and exec.
+func TestNormalArgsSkipHealthcheck(t *testing.T) {
+	t.Setenv(configTemplateEnv, "")
+	args := []string{"dex", "serve", "config.yaml"}
+	if isHealthcheck(args) {
+		t.Fatalf("isHealthcheck(%q) = true, want false", args)
+	}
+
+	var gotExecArgs []string
+	fakeExec := func(args ...string) error {
+		gotExecArgs = args
+		return nil
+	}
+	noWhich := func(string) string { return "" }
+	gomplateRan := false
+	fakeGomplate := func(string) (string, error) {
+		gomplateRan = true
+		return "rendered.yaml", nil
+	}
+
+	if err := run(args, fakeExec, noWhich, fakeGomplate); err != nil {
+		t.Fatal(err)
+	}
+	if !gomplateRan {
+		t.Error("dex serve config.yaml was not templated")
+	}
+	if want := []string{"dex", "serve", "rendered.yaml"}; strings.Join(gotExecArgs, " ") != strings.Join(want, " ") {
+		t.Errorf("exec args = %q, want %q", gotExecArgs, want)
 	}
 }

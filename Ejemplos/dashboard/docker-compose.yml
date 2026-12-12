@@ -62,7 +62,7 @@ services:
             - ./dex.yaml:/etc/dex/config.yaml:ro
             - dex-data:/var/dex
         healthcheck:
-            test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5556/dex/.well-known/openid-configuration"]
+            test: ["CMD", "/usr/local/bin/docker-entrypoint", "healthcheck", "http://127.0.0.1:5556/dex/.well-known/openid-configuration"]
             interval: 5s
             timeout: 3s
             retries: 12
