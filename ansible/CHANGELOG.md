@@ -3,6 +3,25 @@
 Solo lo que cambia en la colección. El registro del fork entero está en la raíz del
 repositorio.
 
+## [2.4.0] — 2026-12-12
+
+La `2.3.0` no llegó a publicarse; esta versión la incluye.
+
+### Añadido
+
+- **Validación de secretos.** `dex`, `dex_dashboard`, `mariadb`, `valkey` y
+  `orchestrator` fallan antes de tocar nada si un secreto está vacío o conserva el valor
+  del inventario de ejemplo (`cambiame…`, o la clave de cookie de sesión de ejemplo).
+- **El healthcheck del compose de `dex` usa `docker-entrypoint healthcheck`**, que
+  funciona también en la imagen distroless.
+
+### Cambiado
+
+- **`mariadb_allow_no_password` y `valkey_allow_no_password` solo eximen de la contraseña
+  vacía**, ya no de los valores de ejemplo. Quien desplegara con las contraseñas de
+  ejemplo y esas opciones activadas verá fallar el rol hasta que las cambie.
+- La imagen por defecto del inventario de ejemplo pasa a `fork-v2.4.0`.
+
 ## [2.3.0] — 2026-11-27
 
 ### Añadido

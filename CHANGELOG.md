@@ -10,6 +10,78 @@ el remote `upstream`: numerar igual colisionaría en cuanto publiquen la siguien
 
 ---
 
+## [2.4.0] — 2026-12-12
+
+La `2.3.0` se preparó pero nunca llegó a etiquetarse: GitHub Actions estuvo desactivado en
+el repositorio desde el 14 de octubre. Esta es la primera versión publicada desde la
+`2.2.0` e incluye todo lo de la `2.3.0`; quien venga de la `2.2.0` debe leer también esa
+entrada, que trae un cambio incompatible en el conector OIDC.
+
+### Añadido
+
+- **El panel se puede servir bajo una ruta** (`baseURL: https://sso.interno/admin`). Antes
+  entraba en un bucle de redirecciones que solo cortaba el limitador de logins. `/healthz`
+  y `/readyz` responden también en la raíz para las sondas, y un prefijo con caracteres no
+  admitidos se rechaza al validar la configuración. El rol `haproxy` sigue repartiendo por
+  `Host`: para publicar el panel bajo una ruta detrás de él hace falta una regla propia.
+- **El panel espera a Valkey al arrancar**: 12 intentos cada 5 segundos, con un límite de
+  tiempo por intento, como ya hacía con dex. Una configuración inválida falla al momento.
+- **`docker-entrypoint healthcheck <url>`**: sonda para la imagen distroless, que no trae
+  `wget` ni `curl`. No hay `HEALTHCHECK` en el `Dockerfile` porque la misma imagen sirve a
+  dex y al panel en puertos distintos; cada compose pone su URL. Los del ejemplo y del rol
+  `dex` ya la usan.
+- **Validación de secretos en los roles de Ansible**: `dex`, `dex_dashboard`, `mariadb`,
+  `valkey` y `orchestrator` fallan antes de tocar nada si un secreto está vacío o conserva
+  el valor del inventario de ejemplo (`cambiame…`).
+- **De upstream (sincronización de diciembre, hasta `68029d97`):** claves locales RS384,
+  RS512, ES384, ES512 y ML-DSA en el firmante; URLs de las hojas de estilo con versión
+  (`?v=<hash>`) y caché `immutable`; modo `crdHandling: skip` en el almacenamiento de
+  Kubernetes.
+
+### Cambiado
+
+- **`mariadb_allow_no_password` y `valkey_allow_no_password` solo eximen de la contraseña
+  vacía**, ya no de los valores de ejemplo.
+  - **Impacto:** quien desplegara con las contraseñas del inventario de ejemplo y esas
+    opciones activadas verá fallar el rol hasta que las cambie.
+- **De upstream: `CreatePassword` exige correo** en la API gRPC (#5205).
+- **De upstream: `/keys` se cachea solo hasta la próxima rotación de claves** (#5206).
+- La portada del panel muestra el acceso real de la cuenta (lectura o escritura) en lugar
+  de decir siempre «solo lectura».
+- x/crypto 0.60.
+
+### Arreglado
+
+- **El refresh de Keystone fallaba con un Keystone actual.** Con las políticas por defecto
+  de Keystone 2026.2, el token de la cuenta de servicio sin scope recibe 403 al consultar
+  usuarios, y la sesión caía en cuanto caducaba el access token. Ahora se pide con scope de
+  sistema y, si Keystone lo rechaza con 401 (despliegues antiguos sin rol de sistema), se
+  repite sin scope. Con credencial de aplicación nunca se pide scope. El login no estaba
+  afectado.
+  - **Requisito recomendado:** dar a la cuenta de servicio `reader` de sistema
+    (`openstack role add --user dex-service --system all reader`). Sin él sigue
+    funcionando, con una petición de token de más en cada refresh.
+- **De upstream:** el `state` vacío ya no se devuelve en la respuesta de autorización
+  (#5244); un código de dispositivo tecleado sin guion o con espacios se acepta (#5255);
+  las URLs de los recursos se resuelven bien con un issuer bajo una ruta (#5265); el
+  conector Keystone falla el login en vez de entrar en pánico si no puede leer el usuario
+  (#5254); reintentos con pausa ante conflictos y curvas TLS por defecto en el
+  almacenamiento de Kubernetes (#5234, #5236).
+
+### Seguridad
+
+- **De upstream:** userinfo responde a un token inválido con 401 `invalid_token` (#5252) y
+  la autenticación Basic de cliente fallida lleva su cabecera de reto (#5253).
+- Los scripts de `Ejemplos/` ya no llevan tokens ni secretos escritos en el código; las
+  credenciales que contenían se rotaron.
+
+### CI
+
+- Job **Keystone (real)**: levanta `Ejemplos/keystone` y corre los tests contra un
+  Keystone de verdad. El fallo del refresh solo se veía así.
+- Acciones pasadas a Node 24 (`setup-python` v7, `action-gh-release` v3; `action-cond`
+  sustituida por un paso de shell) y `actionlint` sin avisos.
+
 ## [2.3.0] — 2026-11-27
 
 ### Añadido
