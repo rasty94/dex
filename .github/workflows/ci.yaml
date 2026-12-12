@@ -232,6 +232,37 @@ jobs:
       - name: fqcn-en-playbooks
         run: pre-commit run fqcn-en-playbooks --all-files
 
+  keystone:
+    name: Keystone (real)
+    runs-on: ubuntu-latest
+    # Actions services cannot build from a Dockerfile, so the example is built
+    # and started by hand. The TestRealKeystone* tests skip without DEX_KEYSTONE_URL.
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+
+      - name: Start Keystone
+        run: docker compose -f Ejemplos/keystone/docker-compose.yml up -d --build --wait --wait-timeout 900
+
+      - name: Test real Keystone
+        run: go test ./connector/keystone/ -run RealKeystone -v
+        env:
+          DEX_KEYSTONE_URL: http://127.0.0.1:5050
+
+      - name: Keystone logs
+        if: failure()
+        run: docker compose -f Ejemplos/keystone/docker-compose.yml logs
+
+      - name: Tear down Keystone
+        if: always()
+        run: docker compose -f Ejemplos/keystone/docker-compose.yml down -v
+
   artifacts:
     name: Artifacts
     uses: ./.github/workflows/artifacts.yaml
