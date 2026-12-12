@@ -1,0 +1,90 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the dex administration dashboard as a Docker Compose service
+    description:
+      - Renders the dashboard config.yaml and docker-compose.yml, installs the gRPC token file and the CA and node certificates, and starts the container.
+      - The secrets are checked by tasks/validate.yml, which gives a clearer message than a type check.
+    options:
+      dex_dashboard_config_dir:
+        type: str
+        description: Host directory where the rendered dashboard configuration lives.
+      dex_dashboard_container_name:
+        type: str
+        description: Name of the dashboard container.
+      dex_dashboard_listen_port:
+        type: int
+        description: Host port published for the dashboard listener.
+      dex_dashboard_config_owner:
+        type: str
+        description: Owner of the dashboard configuration files, the UID used inside the container.
+      dex_dashboard_config_group:
+        type: str
+        description: Group of the dashboard configuration files, the GID used inside the container.
+      dex_image:
+        type: str
+        required: true
+        description: Container image for the dashboard, the same image as dex.
+      dex_issuer:
+        type: str
+        required: true
+        description: OIDC issuer URL the dashboard logs in against, the URL of the load balancer.
+      dex_dashboard_base_url:
+        type: str
+        required: true
+        description: Public base URL of the dashboard.
+      dex_dashboard_oidc_client_id:
+        type: str
+        description: OIDC client ID of the dashboard in dex.
+      dex_dashboard_oidc_client_secret:
+        type: str
+        description: OIDC client secret of the dashboard. Checked by tasks/validate.yml.
+      dex_grpc_token:
+        type: str
+        description: Bearer token for the dex gRPC API, read by the dashboard from a file. Checked by tasks/validate.yml.
+      dex_dashboard_grpc_address:
+        type: str
+        description: Address of the dex gRPC API the dashboard connects to.
+      dex_dashboard_admin_groups:
+        type: list
+        elements: str
+        description: OIDC groups granted administrator access to the dashboard.
+      dex_dashboard_admin_emails:
+        type: list
+        elements: str
+        description: Email addresses granted administrator access to the dashboard.
+      dex_dashboard_admin_write_groups:
+        type: list
+        elements: str
+        description: OIDC groups granted write access to the dashboard.
+      dex_dashboard_admin_write_emails:
+        type: list
+        elements: str
+        description: Email addresses granted write access to the dashboard.
+      dex_dashboard_session_ttl:
+        type: str
+        description: Absolute lifetime of a dashboard session, as a Go duration such as 8h.
+      dex_dashboard_idle_ttl:
+        type: str
+        description: Idle timeout of a dashboard session, as a Go duration such as 1h.
+      dex_dashboard_reauth_window:
+        type: str
+        description: Window after login during which destructive actions need no re-authentication, as a Go duration.
+      dex_dashboard_valkey_key_prefix:
+        type: str
+        description: Key prefix the dashboard uses in Valkey, distinct from the dex prefix.
+      dex_dashboard_valkey_tls_ca_cert:
+        type: str
+        description: Path inside the container to the CA that verifies Valkey TLS. Empty disables the tls block.
+      dex_dashboard_valkey_tls_cert:
+        type: str
+        description: Path inside the container to the client certificate presented to Valkey. Empty disables it.
+      dex_dashboard_valkey_tls_key:
+        type: str
+        description: Path inside the container to the private key of the Valkey client certificate.
+      dex_dashboard_bind:
+        type: str
+        description: Host interface the dashboard port is published on.
+      dex_dashboard_trust_forwarded_for:
+        type: bool
+        description: Whether the login rate limiter trusts the X-Forwarded-For header set by the load balancer.

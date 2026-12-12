@@ -1,0 +1,38 @@
+---
+argument_specs:
+  main:
+    short_description: Orchestrator MySQL topology manager and failover controller
+    description:
+      - Runs orchestrator in a container on a three-node Raft quorum that manages the MariaDB topology.
+      - The orchestrator user and password are read from the MariaDB role variables.
+    options:
+      orchestrator_config_dir:
+        type: path
+        description: Host directory for orchestrator.conf.json and the compose file.
+      orchestrator_container_name:
+        type: str
+        description: Name of the orchestrator container.
+      orchestrator_image:
+        type: str
+        description: Container image, pinned by digest.
+      orchestrator_http_port:
+        type: int
+        description: HTTP port of the orchestrator web API.
+      orchestrator_raft_port:
+        type: int
+        description: Raft port used between orchestrator nodes.
+      orchestrator_poll_seconds:
+        type: int
+        description: Seconds between topology polls of each MariaDB node.
+      orchestrator_failure_detection_block_minutes:
+        type: int
+        description: Minutes during which the same failure is not detected again.
+      orchestrator_recovery_block_seconds:
+        type: int
+        description: Seconds to wait before another recovery on the same cluster.
+      mariadb_orchestrator_user:
+        type: str
+        description: Database user orchestrator uses to reach the MariaDB nodes.
+      mariadb_orchestrator_password:
+        type: str
+        description: Password of the orchestrator database user, read from group_vars.

@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    short_description: Create the internal certificate authority and issue per-host certificates
+    description:
+      - Generates the CA key and self-signed certificate on the control node, once per run, and signs one certificate per managed host.
+      - Everything runs delegated to localhost; the CA private key never leaves the control node.
+    options:
+      internal_ca_dir:
+        type: str
+        description: Directory on the control node that stores the CA and the host certificates.
+      internal_ca_key_path:
+        type: str
+        description: Path of the CA private key on the control node.
+      internal_ca_csr_path:
+        type: str
+        description: Path of the CA certificate signing request on the control node.
+      internal_ca_cert_path:
+        type: str
+        description: Path of the self-signed CA certificate on the control node.
+      internal_ca_common_name:
+        type: str
+        description: Common name of the CA certificate.
+      internal_ca_validity_days:
+        type: int
+        description: Validity of the CA certificate, in days.
+      internal_ca_host_cert_validity_days:
+        type: int
+        description: Validity of each host certificate, in days.
+      internal_ca_extra_sans:
+        type: list
+        elements: str
+        description: Extra subject alternative names for each host certificate, in the form DNS:name or IP:address.

@@ -1,0 +1,72 @@
+---
+argument_specs:
+  main:
+    short_description: MariaDB primary and replica nodes with replication and probe agent
+    description:
+      - Runs MariaDB in a container, configures replication, and starts the probe agent used by HAProxy.
+      - Secrets are validated in tasks/validate.yml; empty values are only allowed when mariadb_allow_no_password is true.
+    options:
+      mariadb_config_dir:
+        type: path
+        description: Host directory for 50-dex.cnf, probe files and TLS material.
+      mariadb_container_name:
+        type: str
+        description: Name of the MariaDB container.
+      mariadb_probe_container_name:
+        type: str
+        description: Name of the probe agent container.
+      mariadb_image:
+        type: str
+        description: Container image used for MariaDB.
+      mariadb_port:
+        type: int
+        description: TCP port MariaDB listens on.
+      mariadb_probe_port:
+        type: int
+        description: TCP port of the probe agent that HAProxy checks.
+      mariadb_database:
+        type: str
+        description: Name of the application database.
+      mariadb_user:
+        type: str
+        description: Application database user.
+      mariadb_config_owner:
+        type: str
+        description: Owner UID of the configuration files inside the container.
+      mariadb_config_group:
+        type: str
+        description: Owner GID of the configuration files inside the container.
+      mariadb_bind_address:
+        type: str
+        description: Comma-separated addresses MariaDB binds to, must include 127.0.0.1.
+      mariadb_server_id:
+        type: int
+        required: true
+        description: Replication identity of this node, must be unique in the cluster.
+      mariadb_repl_user:
+        type: str
+        description: Replication user name.
+      mariadb_probe_user:
+        type: str
+        description: Database user used by the probe agent, it has no privileges.
+      mariadb_orchestrator_user:
+        type: str
+        description: Database user used by orchestrator to manage topology.
+      mariadb_allow_no_password:
+        type: bool
+        description: Allows empty MariaDB passwords, for disposable test converges only.
+      dex_storage_password:
+        type: str
+        description: Password of the dex database user, read from group_vars.
+      mariadb_root_password:
+        type: str
+        description: Password of the MariaDB root user, read from group_vars.
+      mariadb_repl_password:
+        type: str
+        description: Password of the replication user, read from group_vars.
+      mariadb_probe_password:
+        type: str
+        description: Password of the probe user, read from group_vars.
+      mariadb_orchestrator_password:
+        type: str
+        description: Password of the orchestrator user, read from group_vars.

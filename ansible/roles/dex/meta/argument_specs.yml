@@ -1,0 +1,90 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy dex, the OIDC provider, as a Docker Compose service
+    description:
+      - Renders the dex config.yaml and docker-compose.yml, installs the internal CA certificate and the node gRPC certificate, and starts the container.
+      - The secrets are checked by tasks/validate.yml, which gives a clearer message than a type check.
+    options:
+      dex_config_dir:
+        type: str
+        description: Host directory where the rendered dex configuration lives.
+      dex_container_name:
+        type: str
+        description: Name of the dex container.
+      dex_http_port:
+        type: int
+        description: Host port published for the dex HTTP listener.
+      dex_grpc_port:
+        type: int
+        description: Host port published for the dex gRPC listener.
+      dex_telemetry_port:
+        type: int
+        description: Host port published on loopback for the dex telemetry listener.
+      dex_config_owner:
+        type: str
+        description: Owner of the dex configuration files, the UID used inside the container.
+      dex_config_group:
+        type: str
+        description: Group of the dex configuration files, the GID used inside the container.
+      dex_image:
+        type: str
+        required: true
+        description: Container image for dex.
+      dex_issuer:
+        type: str
+        required: true
+        description: Public issuer URL of dex, the URL of the load balancer.
+      dex_storage:
+        type: dict
+        required: true
+        description: Storage backend settings (type, host, port, database, user, ssl_mode, ssl_ca_file).
+      dex_storage_password:
+        type: str
+        description: Password of the dex storage user. Checked by tasks/validate.yml.
+      dex_grpc_token:
+        type: str
+        description: Bearer token for the dex gRPC API. Checked by tasks/validate.yml.
+      dex_session_cookie_key:
+        type: str
+        description: Key that encrypts the session cookies. Checked by tasks/validate.yml.
+      dex_valkey_password:
+        type: str
+        description: Password of the Valkey instance. Checked by tasks/validate.yml when a valkey group exists.
+      dex_valkey_username:
+        type: str
+        description: Optional Valkey ACL username. Only rendered when defined.
+      dex_valkey_sentinel_username:
+        type: str
+        description: Optional Valkey Sentinel username. Only rendered when defined.
+      dex_valkey_key_prefix:
+        type: str
+        description: Key prefix dex uses in Valkey.
+      dex_valkey_port:
+        type: int
+        description: Port of the Valkey data nodes.
+      dex_valkey_sentinel_port:
+        type: int
+        description: Port of the Valkey Sentinel nodes.
+      dex_valkey_tls_ca_cert:
+        type: str
+        description: Path inside the container to the CA that verifies Valkey TLS. Empty disables the tls block.
+      dex_valkey_tls_cert:
+        type: str
+        description: Path inside the container to the client certificate presented to Valkey. Empty disables it.
+      dex_valkey_tls_key:
+        type: str
+        description: Path inside the container to the private key of the Valkey client certificate.
+      dex_http_bind:
+        type: str
+        description: Host interface the dex HTTP port is published on.
+      dex_grpc_bind:
+        type: str
+        description: Host interface the dex gRPC port is published on.
+      dex_enable_password_db:
+        type: bool
+        description: Whether dex enables its built-in password database.
+      dex_connectors:
+        type: list
+        elements: dict
+        description: Connector blocks copied verbatim into the dex config.yaml.

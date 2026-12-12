@@ -1,0 +1,62 @@
+---
+argument_specs:
+  main:
+    short_description: Valkey standalone, sentinel or cluster topology with TLS
+    description:
+      - Runs Valkey in one of three topologies, selected by valkey_topology, with optional Sentinel voters.
+      - Password emptiness is checked in tasks/validate.yml unless valkey_allow_no_password is true.
+    options:
+      valkey_config_dir:
+        type: path
+        description: Host directory for managed.conf, valkey.conf and TLS material.
+      valkey_container_name:
+        type: str
+        description: Name of the Valkey container.
+      valkey_image:
+        type: str
+        description: Container image used for Valkey.
+      valkey_port:
+        type: int
+        description: TCP port Valkey listens on.
+      valkey_allow_no_password:
+        type: bool
+        description: Allows an empty Valkey password, for disposable test converges only.
+      valkey_maxmemory:
+        type: str
+        description: Memory limit for Valkey, in a format such as 512mb.
+      valkey_config_owner:
+        type: str
+        description: Owner UID of the configuration files inside the container.
+      valkey_config_group:
+        type: str
+        description: Owner GID of the configuration files inside the container.
+      valkey_tls_notify_handler:
+        type: str
+        description: Handler notified when TLS material changes.
+      valkey_notify_handler:
+        type: str
+        description: Handler notified when the managed configuration changes.
+      valkey_replica_port:
+        type: int
+        description: Port of the second process in cluster topology.
+      valkey_sentinel_container_name:
+        type: str
+        description: Name of the Sentinel container.
+      valkey_sentinel_port:
+        type: int
+        description: Control port of Sentinel, TLS only.
+      valkey_sentinel_down_after_ms:
+        type: int
+        description: Milliseconds before Sentinel declares the master down.
+      valkey_sentinel_failover_timeout_ms:
+        type: int
+        description: Milliseconds Sentinel allows a failover before giving up.
+      valkey_topology:
+        type: str
+        description: Topology to deploy, one of standalone, sentinel or cluster.
+      valkey_master_set:
+        type: str
+        description: Sentinel master set name, required when using sentinel topology.
+      dex_valkey_password:
+        type: str
+        description: Password for Valkey, read from group_vars.

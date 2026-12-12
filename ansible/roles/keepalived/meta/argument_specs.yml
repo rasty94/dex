@@ -1,0 +1,44 @@
+---
+argument_specs:
+  main:
+    short_description: VRRP virtual IP for the HAProxy load balancer pair
+    description:
+      - Runs keepalived in a container and moves the virtual IP between the loadbalancer nodes.
+      - The health check probes HAProxy; a failing probe lowers the node priority.
+    options:
+      keepalived_config_dir:
+        type: path
+        description: Host directory holding keepalived.conf and the compose file.
+      keepalived_container_name:
+        type: str
+        description: Name of the keepalived container.
+      keepalived_image:
+        type: str
+        description: Container image used for keepalived.
+      keepalived_vip:
+        type: str
+        description: Virtual IP address shared by the load balancer nodes.
+      keepalived_interface:
+        type: str
+        description: Host network interface where VRRP runs.
+      keepalived_auth_pass:
+        type: str
+        description: VRRP password, only the first 8 characters are used.
+      keepalived_router_id:
+        type: int
+        description: VRRP virtual_router_id, must be unique on the L2 segment.
+      keepalived_priority:
+        type: int
+        description: VRRP priority of this node, the highest value becomes MASTER.
+      keepalived_health_weight:
+        type: int
+        description: Priority change applied when the HAProxy health check fails.
+      keepalived_health_interval:
+        type: int
+        description: Seconds between health check runs.
+      keepalived_health_fall:
+        type: int
+        description: Consecutive failed checks before the node is marked down.
+      keepalived_health_rise:
+        type: int
+        description: Consecutive successful checks before the node is marked up.

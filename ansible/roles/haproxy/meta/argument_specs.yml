@@ -1,0 +1,53 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy HAProxy as the TLS-terminating load balancer in front of dex and the dashboard
+    description:
+      - Installs the site certificate and key as one PEM file, renders haproxy.cfg, and starts the container in host networking.
+      - The site certificate and key are checked by tasks/main.yml, which fails when they are empty.
+    options:
+      haproxy_config_dir:
+        type: str
+        description: Host directory where the HAProxy configuration and TLS files live.
+      haproxy_container_name:
+        type: str
+        description: Name of the HAProxy container.
+      haproxy_image:
+        type: str
+        description: Container image for HAProxy.
+      haproxy_https_port:
+        type: int
+        description: Port on which HAProxy terminates TLS for the issuer and the dashboard.
+      haproxy_grpc_port:
+        type: int
+        description: Port on which HAProxy passes gRPC traffic through to dex.
+      haproxy_tls_cert:
+        type: str
+        description: PEM certificate of the public site. Supplied encrypted by the operator. Checked by tasks/main.yml.
+      haproxy_tls_key:
+        type: str
+        description: PEM private key of the public site. Supplied encrypted by the operator. Checked by tasks/main.yml.
+      haproxy_ssl_min_ver:
+        type: str
+        description: Minimum TLS version of the HTTPS frontend. Empty keeps the HAProxy default.
+      haproxy_ssl_ciphers:
+        type: str
+        description: OpenSSL cipher list for TLS 1.2 and lower on the HTTPS frontend. Empty keeps the HAProxy default.
+      haproxy_ssl_curves:
+        type: str
+        description: Colon-separated key exchange groups of the HTTPS frontend. Empty keeps the HAProxy default.
+      haproxy_dex_health_path:
+        type: str
+        description: Path of the dex health check, derived from the dex issuer path.
+      haproxy_dashboard_health_path:
+        type: str
+        description: Path of the dashboard readiness check.
+      haproxy_dashboard_base_url:
+        type: str
+        description: Public base URL of the dashboard, read from the dashboard group.
+      haproxy_dashboard_host:
+        type: str
+        description: Host name of the dashboard, extracted from its base URL.
+      haproxy_mysql_port:
+        type: int
+        description: Port on which HAProxy forwards MariaDB traffic.
