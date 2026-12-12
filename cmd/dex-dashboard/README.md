@@ -88,14 +88,20 @@ romper la página entera.
 
 ## Auditoría
 
-La API gRPC de dex autentica un **token compartido, no a una persona**. El panel
-manda en cada llamada la cabecera `x-dex-actor` con el administrador autenticado, y
-dex la registra junto a cada operación que cambia estado:
+La API gRPC de dex autentica **tokens, no personas**. Con `grpc.tokens` cada token
+lleva un nombre, y dex lo registra como `caller`; el panel manda además en cada
+llamada la cabecera `x-dex-actor` con el administrador autenticado. Dex registra las
+dos cosas junto a cada operación que cambia estado:
 
 ```text
-msg="gRPC API call" method=DeleteConnector actor=jane@example.com
+msg="gRPC API call" method=DeleteConnector caller=dashboard actor=jane@example.com
 ```
 
-Dex **no verifica** esa identidad: es un cliente que ya tiene poder total diciendo
-quién pidió la acción. Falta que dex distinga tokens con nombre, para que un cliente
-distinto del panel también quede identificado; está anotado en [TODO.md](../../TODO.md).
+Dale al panel su propio token con nombre (`{name: dashboard, token: …}` en
+`grpc.tokens`) y pon ese mismo valor en `dex.token`: así el log distingue lo que hizo
+el panel de lo que hizo cualquier otro cliente, y se le puede retirar el acceso sin
+tocar a los demás. El token único de siempre (`grpc.token`) sigue valiendo y sale como
+`caller=default`.
+
+Dex **no verifica** `actor`: es un cliente que ya tiene poder total diciendo quién
+pidió la acción.

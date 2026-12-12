@@ -366,7 +366,7 @@ podía decir «lo hizo el token». El panel manda ahora en cada llamada una cabe
 operación que cambia estado:
 
 ```
-msg="gRPC API call" method=DeleteConnector actor=jane@example.com
+msg="gRPC API call" method=DeleteConnector caller=dashboard actor=jane@example.com
 ```
 
 Conviene ser preciso sobre qué es esto: **Dex no verifica esa identidad**. Es un
@@ -375,8 +375,10 @@ el token no cediera ya, y convierte una auditoría inútil en una que nombra a u
 persona. El interceptor solo registra métodos que mutan (`Create`, `Update`, `Delete`,
 `Revoke`, `ReloadConfig`); registrar cada `ListClients` enterraría lo que importa.
 
-Lo que sigue faltando es que Dex distinga **tokens con nombre**, para que un cliente
-distinto del panel también quede identificado. Está anotado en `TODO.md`.
+El otro campo, `caller`, sí lo pone Dex: es el nombre del token con que llegó la
+llamada (`grpc.tokens`; el `grpc.token` único sale como `default`). Dar al panel su
+propio token con nombre separa en el log lo que hizo el panel de lo que hizo cualquier
+otro cliente, y permite retirarle el acceso sin tocar a los demás.
 
 ### Sesiones endurecidas
 

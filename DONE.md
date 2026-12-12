@@ -4,7 +4,7 @@
 > trabajo vivo. La numeración de secciones es la histórica del TODO original, así
 > que las referencias antiguas siguen resolviendo.
 >
-> Última actualización: 2026-11-27
+> Última actualización: 2026-12-12
 
 ---
 
@@ -1271,6 +1271,48 @@ Lo que destapó:
 - **El error decía que fallaba la lectura del temporal** cuando fallaba el renderizado
   de la plantilla. Ahora el mensaje nombra la plantilla y trae la salida de gomplate.
 
+
+### 34. 🔄 Merge de upstream, CI de vuelta y limpieza del TODO (2026-12-11/12)
+
+- [x] **Merge de 14 commits de `upstream/master`** (4bd240ea): CSS versionado con caché
+      inmutable, rutas de assets con issuer anidado, firmas RS384/RS512/ES384/ES512/ML-DSA,
+      arreglos OAuth2 y Keystone. Conflicto solo en imports de `server/templates`.
+      Verificado con `go test ./...` y contra `Ejemplos/dashboard` (caché por versión,
+      logins de los tres usuarios, escritura real y rechazo de solo lectura).
+- [x] **La portada del panel dice el acceso real** (c262d66a): antes «Read only» para
+      todos. Comentarios, README del panel (ya en español) y tabla de rutas de
+      `dashboard-administracion.md` (33 rutas, contrastadas con `main.go`) al día.
+- [x] **CI**: `workflow_dispatch` en `ci.yaml`; acciones de Node 20 a Node 24
+      (`setup-python` v7.1.0, `action-gh-release` v3.0.5, `action-cond` sustituida por
+      shell); `actionlint` de 16 avisos a 0.
+- [x] **Limpieza del TODO**: x/net de `api/v2` ya en v0.62.0; tokens de
+      `Ejemplos/test-*.sh` sustituidos por variables (e267ec78) y credenciales rotadas el
+      2026-11-29, SonarQube incluido (queda abierta la decisión de purgar la historia);
+      estado git y divergencia con upstream resueltos por el merge.
+- [x] **(2026-12-05)** Diff de `TODO.md`, plan de tareas y hallazgo movido desde
+      vyos-build commiteados; corregida la atribución de las claves SSH demo (eran de
+      `VyOS/vyos-automation`).
+
+Lo que destapó:
+
+- **GitHub Actions estuvo desactivado en el repo del 2026-10-14 al 2026-12-11** sin que
+  nada avisara: `actions/permissions` decía `enabled: true` y un `workflow_dispatch`
+  devolvía 422. La cuenta seguía ejecutando en otros repos. Ningún push de esos dos
+  meses pasó CI; la primera ejecución tras arreglarlo (f2568fc9) salió verde entera.
+- **`upstream/master` venía con un test roto**: `TestHomeAssetURLsUnderNestedIssuerPath`
+  (#5265) se escribió antes de que #5226 añadiera `?v=`. Arreglado aquí; candidato en
+  el TODO.
+- **El test de Keystone de upstream pasaba aun sin su arreglo**: nuestro `getUser` ya
+  devolvía error ante un no-200, así que el pánico que corrigen no existía en el fork.
+- **El «BUG» de los puertos de actionlint era falso positivo**: con `ports[3306]` la CI
+  ya resolvía los puertos y corría `TestMySQL`/`TestPostgres`. Se cambió a
+  `ports['3306']` por forma, no por fallo. Un `Test` en verde no lo demostraba: los
+  tests de base de datos se saltan si falta su configuración; hubo que mirar el log.
+- **La documentación decía que faltaban los tokens con nombre en la API gRPC**, cuando
+  `grpc.tokens` ya existe y dex registra `caller`. Corregido en el README del panel y en
+  `dashboard-administracion.md`.
+- **`gh` sin `-R rasty94/dex` consulta `dexidp/dex`**: las primeras ejecuciones de CI
+  que aparecieron eran de upstream.
 ---
 
 ## 🎁 Heredado del re-port, ya encendido
