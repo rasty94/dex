@@ -1313,6 +1313,36 @@ Lo que destapó:
   `dashboard-administracion.md`.
 - **`gh` sin `-R rasty94/dex` consulta `dexidp/dex`**: las primeras ejecuciones de CI
   que aparecieron eran de upstream.
+
+### 35. 🔑 El refresh de Keystone con un Keystone actual (2026-12-12)
+
+- [x] **El token del usuario de servicio se pide con scope de sistema.** Con las
+      políticas de serie de Keystone 2026.2, el token sin scope que pedía
+      `getAdminToken` recibía `403` en `GET /v3/users/{id}` y sus grupos aunque la cuenta
+      tuviera `reader` de sistema, que es lo que recomienda la documentación: cada
+      `refresh_token` de un usuario de Keystone fallaba. Ahora pide
+      `scope: {system: {all: true}}` y, ante un `401`, repite sin scope; con credencial
+      de aplicación no pide scope. Verificado contra `Ejemplos/keystone`: los cuatro
+      `TestRealKeystone*` pasan; con `dex-service` el token sale con scope a la primera,
+      con una cuenta sin rol de sistema se ven el `401` y el `201` sin scope, y con una
+      contraseña mala falla como antes. `TestRefresh_AdminTokenScope` saboteado tres
+      veces (sin scope, sin marcha atrás, scope con credencial de aplicación): cada
+      sabotaje lo detecta su caso.
+- [x] **La documentación de TOTP en Keystone** decía `credential create … --blob
+      '{"seed": …}'`; ahora da el secreto tal cual y la regla
+      `--multi-factor-auth-rule password,totp`, como siembra `Ejemplos/keystone`.
+
+Lo que destapó:
+
+- **Keystone contesta igual a «sin rol de sistema» que a «contraseña mala»**: `401` con
+  el mismo mensaje. No hay forma de saber si el scope se negó por falta de rol, así que
+  la marcha atrás va con cualquier `401`; una contraseña mala cuesta una petición más.
+- **Una cuenta sin rol de sistema también refresca si se lee a sí misma**: un usuario
+  puede ver su propio registro con un token sin scope. Para probar la marcha atrás hay
+  que mirar las peticiones en el log de Keystone, no solo si el refresh pasa.
+- **En zsh, `set -- $var` no parte en palabras**: el primer intento de probar con otra
+  cuenta mandó «ana ana-pass» como nombre de usuario, y el 401 parecía un fallo de la
+  marcha atrás. El log de Keystone («Could not find user: ana ana-pass») lo aclaró.
 ---
 
 ## 🎁 Heredado del re-port, ya encendido

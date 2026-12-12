@@ -107,8 +107,18 @@ type loginRequestData struct {
 }
 
 type auth struct {
-	Identity identity `json:"identity"`
+	Identity identity   `json:"identity"`
+	Scope    *authScope `json:"scope,omitempty"`
 }
+
+// authScope asks for a scoped token. Only the system scope is used: it is what
+// the service account needs to read users and groups under Keystone's
+// scope-aware default policies.
+type authScope struct {
+	System map[string]bool `json:"system,omitempty"`
+}
+
+var systemScope = &authScope{System: map[string]bool{"all": true}}
 
 type identity struct {
 	Methods               []string               `json:"methods"`
@@ -245,7 +255,7 @@ func (p *conn) Login(ctx context.Context, scopes connector.Scopes, username, pas
 		}
 	}
 
-	resp, err := p.getTokenResponse(ctx, username, password, domain)
+	resp, err := p.getTokenResponse(ctx, username, password, domain, nil)
 	if err != nil {
 		return identity, false, fmt.Errorf("keystone: error %v", err)
 	}
@@ -454,7 +464,7 @@ func (p *conn) Refresh(
 	return identity, nil
 }
 
-func (p *conn) getTokenResponse(ctx context.Context, username, pass string, domain domainKeystone) (response *http.Response, err error) {
+func (p *conn) getTokenResponse(ctx context.Context, username, pass string, domain domainKeystone, scope *authScope) (response *http.Response, err error) {
 	var methods []string
 	var pwd *password
 	var appCred *applicationCredential
@@ -511,6 +521,7 @@ func (p *conn) getTokenResponse(ctx context.Context, username, pass string, doma
 				ApplicationCredential: appCred,
 				TOTP:                  totpData,
 			},
+			Scope: scope,
 		},
 	}
 	jsonValue, err := json.Marshal(jsonData)
@@ -533,24 +544,44 @@ func (p *conn) getTokenResponse(ctx context.Context, username, pass string, doma
 	return p.client.Do(req)
 }
 
+// getAdminToken signs the service account in. Keystone's scope-aware default
+// policies (2026.2) refuse an unscoped token on /v3/users and its groups even
+// to a system reader, so it asks for a system-scoped token first. Keystone
+// answers 401 both when the account has no system role and when the password
+// is wrong, so any 401 falls back to the unscoped token older deployments
+// grant; a bad password then fails there with the usual error.
 func (p *conn) getAdminToken(ctx context.Context) (string, error) {
-	resp, err := p.getTokenResponse(ctx, p.AdminUsername, p.AdminPassword, p.Domain)
+	// An application credential carries its own scope and cannot ask for another.
+	if !strings.HasPrefix(p.AdminUsername, "appcred:") {
+		token, status, err := p.adminToken(ctx, systemScope)
+		if err == nil || status != http.StatusUnauthorized {
+			return token, err
+		}
+	}
+	token, _, err := p.adminToken(ctx, nil)
+	return token, err
+}
+
+// adminToken requests one token for the service account, returning the HTTP
+// status alongside any error so the caller can tell a refused scope apart.
+func (p *conn) adminToken(ctx context.Context, scope *authScope) (string, int, error) {
+	resp, err := p.getTokenResponse(ctx, p.AdminUsername, p.AdminPassword, p.Domain, scope)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode/100 != 2 {
 		bodyBytes, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("keystone admin login failed: %v, body: %s", resp.Status, string(bodyBytes))
+		return "", resp.StatusCode, fmt.Errorf("keystone admin login failed: %v, body: %s", resp.Status, string(bodyBytes))
 	}
 
 	token := resp.Header.Get("X-Subject-Token")
 	if token == "" {
-		return "", fmt.Errorf("keystone admin login: no token returned in X-Subject-Token header")
+		return "", resp.StatusCode, fmt.Errorf("keystone admin login: no token returned in X-Subject-Token header")
 	}
 	io.Copy(io.Discard, resp.Body)
-	return token, nil
+	return token, resp.StatusCode, nil
 }
 
 func (p *conn) checkIfUserExists(ctx context.Context, userID string, token string) (bool, error) {

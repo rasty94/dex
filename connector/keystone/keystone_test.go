@@ -394,6 +394,85 @@ func TestRefresh_UserExists(t *testing.T) {
 	}
 }
 
+// TestRefresh_AdminTokenScope checks that the service account asks for a
+// system-scoped token, which Keystone's scope-aware policies require to read
+// users, and falls back to an unscoped one where the account has no system
+// role. The mock grants the system scope only to such an account, and with
+// modern policies lets only a system token read users, as a real Keystone does.
+func TestRefresh_AdminTokenScope(t *testing.T) {
+	cases := []struct {
+		name          string
+		adminUser     string
+		systemRole    bool // the service account holds a system role
+		modernPolicy  bool // only a system-scoped token may read users
+		wrongPassword bool
+		wantScopes    []string // scope of each admin token request, in order
+		wantUserToken string   // token that read the user; "" if none did
+		wantErr       bool
+	}{
+		{"system reader on modern policy", "admin", true, true, false, []string{"system"}, "system-tok", false},
+		{"no system role on old policy falls back", "admin", false, false, false, []string{"system", "none"}, "unscoped-tok", false},
+		{"application credential never asks for a scope", "appcred:abc", false, false, false, []string{"none"}, "unscoped-tok", false},
+		{"wrong password fails after the fallback", "admin", true, true, true, []string{"system", "none"}, "", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, mux := mockKeystoneServer(t)
+			c := newTestConn(srv.URL)
+			c.AdminUsername = tc.adminUser
+
+			var scopes []string
+			var userToken string
+			mux.HandleFunc("/v3/auth/tokens/", func(w http.ResponseWriter, r *http.Request) {
+				var req struct {
+					Auth struct {
+						Scope *struct {
+							System map[string]bool `json:"system"`
+						} `json:"scope"`
+					} `json:"auth"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+					t.Fatalf("decode token request: %v", err)
+				}
+				system := req.Auth.Scope != nil && req.Auth.Scope.System["all"]
+				if system {
+					scopes = append(scopes, "system")
+				} else {
+					scopes = append(scopes, "none")
+				}
+				switch {
+				case tc.wrongPassword, system && !tc.systemRole:
+					w.WriteHeader(http.StatusUnauthorized)
+				case system:
+					writeToken(w, "admin-id", "admin", "system-tok")
+				default:
+					writeToken(w, "admin-id", "admin", "unscoped-tok")
+				}
+			})
+			mux.HandleFunc("/v3/users/user-42", func(w http.ResponseWriter, r *http.Request) {
+				tok := r.Header.Get("X-Auth-Token")
+				if tc.modernPolicy && tok != "system-tok" {
+					w.WriteHeader(http.StatusForbidden)
+					return
+				}
+				userToken = tok
+				writeUser(w, "jdoe", "jdoe@example.com", "user-42")
+			})
+
+			_, err := c.Refresh(context.Background(), connector.Scopes{}, connector.Identity{UserID: "user-42"})
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tc.wantErr)
+			}
+			if fmt.Sprint(scopes) != fmt.Sprint(tc.wantScopes) {
+				t.Errorf("admin token scopes = %v, want %v", scopes, tc.wantScopes)
+			}
+			if userToken != tc.wantUserToken {
+				t.Errorf("user read with %q, want %q", userToken, tc.wantUserToken)
+			}
+		})
+	}
+}
+
 func TestRefresh_UserDeleted(t *testing.T) {
 	srv, mux := mockKeystoneServer(t)
 	c := newTestConn(srv.URL)

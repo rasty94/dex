@@ -184,7 +184,13 @@ openstack user create dex-service --password <pass> --domain default
 openstack role add --user dex-service --system all reader
 ```
 
-Con `reader` + `system_scope:all` se satisfacen las operaciones 2, 3 y 4.
+Con `reader` + `system_scope:all` se satisfacen las operaciones 2, 3 y 4. El conector
+pide el token del usuario de servicio **con scope de sistema**: con las políticas de
+serie de Keystone 2026.2, un token sin scope recibe `403` en `GET /v3/users/{id}` aunque
+el usuario tenga `reader` de sistema. Si la cuenta no tiene rol de sistema (despliegues
+antiguos, con un rol de proyecto), Keystone niega ese scope y el conector repite la
+petición sin scope, como hacía antes. Con una credencial de aplicación
+(`appcred:<id>`) no se pide scope: la credencial ya lleva el suyo.
 
 > ⚠️ El endpoint `POST /v3/auth/tokens` no suele requerir privilegios especiales para autenticación propia — está fuera de las políticas regulares en la mayoría de deployments Keystone.
 
@@ -211,13 +217,21 @@ Para activar TOTP para un usuario en Keystone:
 # [auth]
 # methods = password,token,totp
 
-# 2. Crear credencial TOTP para el usuario
-openstack credential create <user_id> totp --blob '{"seed": "<base32_secret>"}'
+# 2. Crear la credencial TOTP: el secreto base32 va tal cual, no en un JSON
+openstack credential create --type totp <usuario> <secreto_base32>
 
-# 3. El usuario configura su app con el QR o seed
+# 3. Exigir los dos factores en el usuario. Sin la regla, Keystone acepta la
+#    contraseña sola y no pide el TOTP
+openstack user set <usuario> \
+  --enable-multi-factor-auth \
+  --multi-factor-auth-rule password,totp
+
+# 4. El usuario configura su app con el mismo secreto (o un QR generado con él)
 ```
 
-Una vez configurado, Keystone empezará a devolver `401 + Openstack-Auth-Receipt` si el usuario intenta autenticarse solo con contraseña. Dex lo detecta automáticamente.
+Con la regla puesta, Keystone devuelve `401 + Openstack-Auth-Receipt` cuando el usuario
+se autentica solo con contraseña, y Dex lo detecta automáticamente. Es lo que siembra
+`Ejemplos/keystone/seed.sh` y lo que comprueba `TestRealKeystoneTOTP`.
 
 ---
 

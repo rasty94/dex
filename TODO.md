@@ -143,30 +143,13 @@
 > WebAuthn completo, más sus RPC de gestión. Su convivencia con el segundo factor de
 > Keystone está resuelta y en [DONE.md](DONE.md). Queda lo que sí es trabajo nuevo.
 
-- [ ] **🔴 El refresh de Keystone falla contra un Keystone actual.** `getAdminToken` pide
-      el token del usuario de servicio **sin scope**, y con las políticas de serie de
-      2026.2 (RBAC con scope) un token sin scope recibe 403 en `GET /v3/users/{id}`,
-      `…/groups` y `/role_assignments`, aunque el usuario tenga `reader` de sistema, que
-      es justo lo que recomienda nuestra documentación. Pedido con scope de sistema, las
-      tres dan 200. El login y `TokenIdentity` no se ven afectados: usan el token del
-      propio usuario. En la práctica, con un Keystone moderno cada `refresh_token` de un
-      usuario de Keystone falla y la aplicación lo echa al caducar el access token. Lo
-      destapó `Ejemplos/keystone`; el test `TestRealKeystoneRefresh` falla hoy por eso.
-      Arreglo probable: pedir scope de sistema y, si Keystone lo rechaza (despliegues
-      antiguos donde el admin solo tiene rol de proyecto), volver al token sin scope.
-- [ ] **La documentación de TOTP en Keystone está mal.** `keystone_connector.md` dice
-      que basta con `openstack credential create <user> totp --blob '{"seed": …}'`. En
-      Keystone real la credencial lleva el secreto tal cual (`--type totp <usuario>
-      <secreto>`), y además hacen falta `--enable-multi-factor-auth` y una regla
-      `--multi-factor-auth-rule password,totp` en el usuario; sin la regla no hay
-      receipt y el segundo factor no se pide. Comprobado en `Ejemplos/keystone`.
 - [ ] **Llevar `Ejemplos/keystone` al CI.** El servicio que había,
       `openio/openstack-keystone:rocky` (2018), no lo usaba ningún test desde el re-port
       del 2026-08-26 y se quitó al crear el ejemplo: seguía exportando `DEX_KEYSTONE_URL`,
       y con él los tests nuevos habrían corrido contra un Keystone sin sus usuarios. Un
       servicio de Actions no se puede construir desde un Dockerfile, así que hay que
-      construir la imagen y arrancarla en un paso del job (o publicarla en GHCR). Y
-      `TestRealKeystoneRefresh` falla hasta que se arregle el refresh de arriba.
+      construir la imagen y arrancarla en un paso del job (o publicarla en GHCR). Los
+      cuatro `TestRealKeystone*` pasan contra el ejemplo desde el 2026-12-12.
 - [ ] **Passkeys sin contraseña para Keystone.** Esto sí es trabajo nuevo: WebAuthn de
       upstream es un segundo factor, no un primer factor, así que el login sin contraseña
       contra Keystone sigue sin base.

@@ -59,10 +59,12 @@ connectors:
 
 ## Lo que ya ha destapado
 
-- **El refresh falla con el usuario de servicio que recomienda la documentación.** El
-  conector pide su token sin scope, y con las políticas de serie de 2026.2 un token sin
-  scope no puede leer usuarios ni grupos: `GET /v3/users/{id}` da 403. El login no se
-  ve afectado porque usa el token del propio usuario. Pendiente en [TODO.md](../../TODO.md).
+- **El refresh fallaba con el usuario de servicio que recomienda la documentación.** El
+  conector pedía su token sin scope, y con las políticas de serie de 2026.2 un token sin
+  scope no puede leer usuarios ni grupos: `GET /v3/users/{id}` daba 403. Ahora lo pide
+  con scope de sistema y, si Keystone se lo niega, sin scope. Keystone contesta 401
+  igual a «sin rol de sistema» que a «contraseña mala», así que no hay forma de
+  distinguirlos: una contraseña mala cuesta una petición más y falla como siempre.
 - **Para que Keystone pida el TOTP no basta con la credencial.** Hacen falta además
   `--enable-multi-factor-auth` y una regla `--multi-factor-auth-rule password,totp` en
   el usuario. Y la credencial se crea con el secreto tal cual
