@@ -137,7 +137,9 @@ automáticamente.
 Este ejemplo tiene secretos escritos en ficheros versionados, y eso está bien
 para probar en local y solo para eso:
 
-- `grpc.token` en `dex.yaml` — **quien lo tenga es administrador total de Dex**.
+- El token `dashboard` de `grpc.tokens` en `dex.yaml` — **quien lo tenga es
+  administrador total de Dex**. Su nombre sale como `caller=dashboard` en el log de
+  auditoría de Dex.
 - El `secret` del cliente `dex-dashboard`.
 - Los usuarios estáticos con contraseña `password`.
 

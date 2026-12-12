@@ -143,13 +143,6 @@
 > WebAuthn completo, más sus RPC de gestión. Su convivencia con el segundo factor de
 > Keystone está resuelta y en [DONE.md](DONE.md). Queda lo que sí es trabajo nuevo.
 
-- [ ] **Llevar `Ejemplos/keystone` al CI.** El servicio que había,
-      `openio/openstack-keystone:rocky` (2018), no lo usaba ningún test desde el re-port
-      del 2026-08-26 y se quitó al crear el ejemplo: seguía exportando `DEX_KEYSTONE_URL`,
-      y con él los tests nuevos habrían corrido contra un Keystone sin sus usuarios. Un
-      servicio de Actions no se puede construir desde un Dockerfile, así que hay que
-      construir la imagen y arrancarla en un paso del job (o publicarla en GHCR). Los
-      cuatro `TestRealKeystone*` pasan contra el ejemplo desde el 2026-12-12.
 - [ ] **Passkeys sin contraseña para Keystone.** Esto sí es trabajo nuevo: WebAuthn de
       upstream es un segundo factor, no un primer factor, así que el login sin contraseña
       contra Keystone sigue sin base.
@@ -181,9 +174,6 @@
       segundo factor; el primero de estos es recorrer la lista de autenticadores, que en la
       práctica son uno o dos, y el segundo solo importa cuando alguien tiene varias llaves
       bajo el mismo autenticador y pierde una — hoy se van todas con él.
-- [ ] **Enseñar al panel los tokens con nombre.** Dex ya los acepta (`grpc.tokens`, con
-      `caller` en la auditoría), pero el panel manda un único token y no sabe de nombres.
-      Lo entregado está en [DONE.md](DONE.md).
 - [ ] **Visor de intentos de login fallidos.** No se puede hacer con la API actual: dex los
       escribe en su log y no hay forma de consultarlos. Necesita un recolector de logs, no una
       vista más. La de Status ya dice *cuántos*; falta el *quién* y el *cuándo*.
@@ -217,13 +207,7 @@
 ## Mejoras propuestas (análisis 2026-11-28)
 > Solo puntos nuevos, no repetidos de las secciones anteriores ni de DONE.md.
 
-### Alta
-- [ ] **El rol `dex`/`mariadb`/`valkey` acepta los valores de ejemplo.** `ansible/inventories/ejemplo/group_vars/all.yml:10-41` trae `cambiame-sin-simbolo-dolar`, `cambiame-igual`, `cambiame-tambien` y ningún rol comprueba que se hayan cambiado (`grep cambiame ansible/roles` = 0). Añadir un `ansible.builtin.assert` en `tasks/main.yml` de cada rol que falle si la contraseña contiene `cambiame` o es vacía, y enseñar `ansible-vault` en el README del inventario.
-- [ ] **La imagen Docker no tiene `HEALTHCHECK`** (`Dockerfile`, etapa final con `USER dex:dex`, línea ~91). Dex expone `/healthz`; el dashboard, `/readyz` (hay `readyz_test.go`). Al ser distroless no hay curl: añadir un subcomando `docker-entrypoint healthcheck` o documentar el probe en los compose.
-
 ### Media
-- [ ] **Tests de `cmd/dex-dashboard/writes.go` (951 líneas, el fichero que más escribe estado) solo existen de rebote** en `auth_test.go`/`handlers_test.go`; no hay `writes_test.go`, `export_test.go` ni `dex_test.go` (357 y 133 líneas). Cubrir: validación de formularios, rechazo sin CSRF/rol de escritura y el export.
-- [ ] **El dashboard solo marca la cookie `Secure` si `BaseURL` empieza por `https://`** (`auth.go:195`). Tras un proxy TLS que reescriba el host el flag se pierde en silencio; avisar en el arranque si `Listen` no es loopback y `BaseURL` es http, o añadir opción `cookie_secure`.
 - [ ] **El job `ansible` de `ci.yaml:204` solo hace lint.** Añadir Molecule/`--check` con contenedor para al menos `valkey` e `internal_ca`, que son los que cambian más y hoy dependen de pruebas manuales (`.converge/`).
 - [ ] **`references/dex 2` (182 MB) y `graphify-out` (196 MB) están en el árbol de trabajo** (ignorados por git, pero se cuelan en búsquedas, indexadores y backups): moverlos fuera del repo o excluirlos en `.dockerignore`/editor.
 

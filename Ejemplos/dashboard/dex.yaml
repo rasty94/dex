@@ -20,9 +20,13 @@ telemetry:
 # imagen; aquí se enciende a propósito.
 grpc:
     addr: 0.0.0.0:5557
-    # Quien tenga este token es administrador total de Dex. En un despliegue de
-    # verdad va en un secreto, no en un fichero versionado.
-    token: "token-de-ejemplo-cambiame"
+    # Quien tenga uno de estos tokens es administrador total de Dex. En un
+    # despliegue de verdad van en un secreto, no en un fichero versionado.
+    # El nombre sale como caller= en el log de auditoría de cada llamada que
+    # cambia estado; el panel usa el suyo (DEX_DASHBOARD_GRPC_TOKEN en el compose).
+    tokens:
+      - name: dashboard
+        token: "token-de-ejemplo-cambiame"
 
 # Estado compartido con la réplica dex-replica (ver docker-compose.yml): hoy
 # solo lo usa el limitador de login, más abajo. Nota: el servicio dashboard

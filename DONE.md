@@ -1343,6 +1343,50 @@ Lo que destapó:
 - **En zsh, `set -- $var` no parte en palabras**: el primer intento de probar con otra
   cuenta mandó «ana ana-pass» como nombre de usuario, y el 401 parecía un fallo de la
   marcha atrás. El log de Keystone («Could not find user: ana ana-pass») lo aclaró.
+
+### 36. 🧰 CI de Keystone real, sondas sin wget y guardas de secretos (2026-12-12)
+
+- [x] **Job `Keystone (real)` en CI.** Construye y arranca `Ejemplos/keystone` en el
+      runner (`docker compose up --build --wait`) y corre los cuatro `TestRealKeystone*`
+      con `DEX_KEYSTONE_URL`; vuelca los logs si falla y lo tira siempre. Los servicios
+      de Actions no se construyen desde un Dockerfile, de ahí los pasos. Reproducido en
+      local con los cuatro en PASS y ninguno saltado.
+- [x] **`docker-entrypoint healthcheck <url>`.** La variante distroless no tiene shell,
+      wget ni curl. GET con 3 s de límite, 0 con 2xx y 1 en otro caso. Las sondas de
+      `Ejemplos/dashboard`, de la plantilla de Ansible y de `despliegue-docker-tls.md` lo
+      usan. Verificado en vivo: dex pasa a `healthy`, y la sonda devuelve 1 ante un 404,
+      un puerto cerrado o la falta de URL. Tests saboteados.
+- [x] **Los roles de Ansible rechazan los secretos de ejemplo.** `tasks/validate.yml` en
+      dex, dex_dashboard, mariadb, valkey y orchestrator: fallan nombrando la variable
+      (nunca su valor) si está vacía o lleva `cambiame`, y dex también si
+      `dex_session_cookie_key` es la del ejemplo. Probado con el inventario `ejemplo`
+      (falla), con valores reales (pasa), con uno vacío (falla) y con el inventario
+      `local` del laboratorio (pasa). `ansible-lint` perfil production, 0 fallos.
+- [x] **`writes_test.go` en el panel**: validación de `handleUserSave` sin llamar a dex,
+      hash bcrypt verificable, puertas de escritura/CSRF/login reciente compuestas como
+      en `main.go` comprobando que dex no recibe nada, y borrado de un segundo factor.
+      Seis sabotajes (cinco del agente que lo escribió, uno de revisión), cada uno
+      detectado por su caso.
+- [x] **El ejemplo usa un token gRPC con nombre** (`grpc.tokens`, `name: dashboard`): el
+      panel no necesitaba código, solo configuración. Verificado: una alta y una baja
+      desde el panel dejan `caller=dashboard actor=admin@example.com` en el log.
+- [x] **La cookie `Secure` del panel tras un proxy TLS: no es un problema.** `baseURL`
+      es la URL pública y con ella se construye el `redirect_uri` del login; tras un
+      proxy TLS tiene que ser `https://`, o el login falla a la vista. El aviso al
+      arrancar que se proponía saltaría siempre en el ejemplo de Docker.
+
+Lo que destapó:
+
+- **La sonda de `despliegue-docker-tls.md` nunca funcionó**: probaba
+  `localhost:5556/healthz`, y con issuer `/dex` las rutas web cuelgan de `/dex/`; en
+  vivo da 404. `/healthz` sin prefijo solo está en el listener de telemetría (5558).
+- **Un `HEALTHCHECK` en el Dockerfile habría sido un error**: la misma imagen corre dex
+  y el panel, con puertos distintos; uno de los dos saldría siempre `unhealthy`.
+- **`dex_session_cookie_key` tiene un valor de ejemplo sin `cambiame`**, así que una
+  búsqueda de esa palabra no lo caza; se compara con su literal.
+- **`mariadb_allow_no_password` y `valkey_allow_no_password` ahora solo eximen del
+  valor vacío**, no de los de ejemplo: un converge desechable tampoco debe desplegar
+  los valores públicos.
 ---
 
 ## 🎁 Heredado del re-port, ya encendido
