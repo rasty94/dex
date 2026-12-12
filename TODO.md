@@ -87,23 +87,6 @@
 
 - [ ] Provider para HashiCorp Vault: Leer el `adminPassword` y los app-credentials nativamente de Vault sin exponerlos en el `config.yaml`.
 - [ ] Helm Chart u Operator Kubernetes Mejorado: Adaptar configuraciones del Fork directamente en los values nativos del chart oficial de la comunidad.
-- [ ] **El panel no sabe servirse bajo un prefijo.** Registra todas sus rutas en la
-      raíz ([main.go:74](cmd/dex-dashboard/main.go#L74) y siguientes) y `baseURL` solo
-      construye el `redirect_uri` de OIDC
-      ([auth.go:190](cmd/dex-dashboard/auth.go#L190)). Publicado bajo
-      `https://sso.interno/dex-dashboard` recibe `/dex-dashboard/callback`, cae en su
-      catch-all `"/"`, arranca un login, dex devuelve al callback y vuelta: **bucle
-      infinito de redirecciones**, del que solo lo saca el limitador de intentos —11
-      por login, medido—. La fase 3 lo esquivó dándole un nombre propio y repartiendo
-      por `Host`, que funciona y cuesta un nombre DNS más y un certificado que cubra
-      los dos. Cerrarlo de verdad es registrar las rutas bajo la ruta del `baseURL` y
-      que cada redirección y cada enlace de plantilla la lleven. Lo que destapó
-      probarlo: quitar el prefijo en el balanceador arregla la **entrada** y no la
-      salida — el callback completa y el panel redirige a `/`, sin prefijo.
-- [ ] **Que el panel reintente cuando Valkey no está al arrancar.** La sonda de
-      disponibilidad ya existe (`/readyz`, ver [DONE.md](DONE.md), sección 31), pero si
-      Valkey no responde al **arrancar**, el panel sale con error en vez de esperar, como sí
-      espera a dex (`newAuthenticatorWithRetry`). Hoy lo levanta el `restart` del contenedor.
 - [ ] **El camino `ent` con MariaDB queda fuera y no soportado**: el feature flag
       `DEX_ENT_ENABLED` (apagado por defecto) usa `atlas`, que hace sondeo de
       versión, y MariaDB devuelve una cadena compuesta
@@ -230,7 +213,7 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 ### Prioridad media
 - [ ] Decidir si se purga la historia pública de `Ejemplos/test-commvault.sh` (el JWT caducado con nombre y email de un usuario real sigue en 2 commits aunque ya no esté en el árbol) o se acepta el riesgo; por verificar si ese token afecta a datos personales de terceros (security-status.md:99)
 - [ ] Verificar si `ansible/inventories/local/group_vars/all.yml:5` y `:20-23` (contraseñas `converge*sinsimbolo`, versionadas en repo público) solo sirven al laboratorio local; si es así, documentarlo en el propio fichero, si no, pasarlas a vault
-- [ ] Verificar si `getPagination` en `connector/github/github.go:594-602` sigue la cabecera `Link` sin comprobar el host (security-status.md:337); por verificar, y si se confirma, anotarlo como candidato para upstream (código suyo)
+- [ ] Candidato para upstream (código suyo, idéntico al de `upstream/master`): `getPagination` en `connector/github/github.go` sigue la URL `next` de la cabecera `Link` sin comprobar el host, y el cliente OAuth2 (`oauth2Config.Client`) añade el token del usuario a cualquier host. Confirmado el 2026-12-12, pero de riesgo bajo: la cabecera la manda la API de GitHub configurada, por TLS, y quien controla esa respuesta ya tiene el token. Endurecimiento: seguir solo URLs con el mismo esquema y host que `apiURL`
 - [ ] Comprobar si la rama local `master-pre-upstream-sync` (c76e8357; 87 commits que no están en `master` ni son ancestro de `fork-v2.0.0`) tiene algo que el re-port no cubra antes de borrarla; por verificar
 - [ ] Leer `CLAUDE.md` (Reglas del repo: nada a `dexidp/dex` sin decisión del usuario, parche portado a su árbol y tests en worktree sobre `upstream/master`) y `CONTRIBUTING.md:115-124` (DCO, `git commit -s`) antes de enviar cualquier cosa a upstream
 

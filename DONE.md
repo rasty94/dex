@@ -1387,6 +1387,39 @@ Lo que destapó:
 - **`mariadb_allow_no_password` y `valkey_allow_no_password` ahora solo eximen del
   valor vacío**, no de los de ejemplo: un converge desechable tampoco debe desplegar
   los valores públicos.
+
+### 37. 🧭 El panel bajo una ruta y esperando a Valkey (2026-12-12)
+
+- [x] **El panel se sirve bajo el path de `baseURL`.** Con
+      `https://sso.interno/dex-dashboard` antes recibía `/dex-dashboard/callback`, caía en
+      su catch-all y entraba en un bucle de logins hasta el limitador. Ahora las rutas se
+      montan con `http.StripPrefix` bajo el prefijo, los 46 enlaces y acciones de las
+      plantillas pasan por `{{ path … }}`, y las redirecciones y el `next` del login lo
+      llevan; `/healthz` y `/readyz` responden también en la raíz para las sondas. Sin
+      path, todo igual que antes. Un prefijo con caracteres que no admite un patrón de
+      `ServeMux` se rechaza al validar la configuración. Verificado en
+      `Ejemplos/dashboard` con `baseURL` `…/admin`: el login vuelve a la página pedida en
+      tres saltos, ninguna de nueve páginas tiene un enlace fuera de `/admin/`, una alta y
+      una baja con CSRF y el logout se quedan dentro. Las 32 rutas conservan su
+      envoltorio (comparado contra el `main.go` anterior). Tests saboteados.
+- [x] **El panel espera a Valkey al arrancar**: 12 intentos cada 5 s, como con dex, con
+      un límite por intento para que una dirección que descarta paquetes no lo bloquee
+      en el timeout del sistema. Una configuración inválida falla al momento.
+      Verificado en vivo: con Valkey parado el panel sigue vivo, con 0 reinicios del
+      contenedor y un aviso por intento; al arrancar Valkey, `/readyz` da 200.
+- [x] **`getPagination` del conector de GitHub**: confirmado que sigue la cabecera `Link`
+      sin mirar el host, de riesgo bajo; queda como candidato para upstream en el TODO.
+
+Lo que destapó:
+
+- **Con Valkey parado, Docker no resuelve ni su nombre** (`no such host`), no es un
+  rechazo de conexión; también se reintenta, porque solo los errores de validación de
+  la configuración se dan por definitivos.
+- **El `next` del login es la puerta de una redirección abierta**: con prefijo, solo se
+  aceptan rutas bajo `prefijo/`; `//evil`, `/\evil` y `https://evil` siguen fuera.
+- **El traslado de la tabla de rutas a `newRoutes` era el cambio más arriesgado**: se
+  comprobó que cada una de las 32 rutas conserva exactamente su envoltorio
+  (`write`, `form`, `destructive`, `requireAdmin`).
 ---
 
 ## 🎁 Heredado del re-port, ya encendido

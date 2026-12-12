@@ -110,8 +110,11 @@ que para un ejemplo está bien.
 
 Con `valkey.addresses` puesto, dex se niega a arrancar si el servidor no responde —a
 propósito: arrancar sin él significa arrancar sin límite de login compartido—, así que
-un orquestador tiene que reintentar en vez de dar el contenedor por muerto. Eso vale
-para las tres topologías siguientes.
+un orquestador tiene que reintentar en vez de dar el contenedor por muerto. El panel
+(`dex-dashboard`) en cambio espera: reintenta durante un minuto, 12 veces cada 5 s, como
+ya hacía con el discovery de dex, y solo entonces sale con el último error. Una
+configuración inválida falla al momento, sin esperar. Eso vale para las tres
+topologías siguientes.
 
 `mode` no se deduce del número de direcciones: se declara. Dado un `standalone` con
 varias direcciones que en realidad no forman un cluster, `valkey-go` no falla — cae a

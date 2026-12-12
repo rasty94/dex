@@ -301,13 +301,16 @@ Ya no es algo pendiente: lo despliegan los roles `haproxy` y `keepalived` (fase 
 la última tanda del playbook. `dex_issuer` y `dex_dashboard_base_url` apuntan a él, nunca
 a la de un nodo.
 
-**El panel va en un nombre propio, no en una ruta bajo el del issuer.** Esto se corrigió
-al probar el login de verdad: el panel registra todas sus rutas en la raíz y su `baseURL`
-solo construye el `redirect_uri` de OIDC, así que servido bajo `/dex-dashboard` recibe
-`/dex-dashboard/callback`, cae en su catch-all, arranca un login, dex devuelve al
-callback y vuelta — bucle infinito del que solo lo saca el limitador de intentos. El
-reparto es por cabecera `Host`: `panel.interno` al panel, todo lo demás a dex, que sí
-sirve bajo la ruta de su issuer.
+**El panel va en un nombre propio, no en una ruta bajo el del issuer.** Se decidió así
+al probar el login de verdad: entonces el panel registraba todas sus rutas en la raíz, y
+servido bajo `/dex-dashboard` entraba en un bucle de redirecciones del que solo lo sacaba
+el limitador de intentos. El reparto es por cabecera `Host`: `panel.interno` al panel,
+todo lo demás a dex, que sí sirve bajo la ruta de su issuer.
+
+Desde el 2026-12-12 el panel sí sabe servirse bajo una ruta: si `dex_dashboard_base_url`
+lleva una (`https://sso.interno/dex-dashboard`), todas sus páginas cuelgan de ella. El rol
+`haproxy` sigue repartiendo por `Host`; servirlo bajo ruta exigiría un `use_backend` por
+`path_beg` que el rol no trae.
 
 Consecuencia práctica: **hacen falta dos nombres DNS y un certificado que cubra los dos**
 (dos SAN o un comodín). El rol no lo comprueba —no abre el certificado—, así que si no
