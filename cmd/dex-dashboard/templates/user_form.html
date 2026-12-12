@@ -1,7 +1,7 @@
 {{ define "user_form.html" }}{{ template "layout" . }}{{ end }}
 {{ define "content" }}
 {{ with .Data }}
-<form method="post" action="/users/save">
+<form method="post" action="{{ path "/users/save" }}">
   <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
   <input type="hidden" name="editing" value="{{ if .Editing }}1{{ else }}0{{ end }}">
 
@@ -53,7 +53,7 @@
 
   <div class="actions">
     <button type="submit" class="btn btn-primary">{{ if .Editing }}Save changes{{ else }}Create user{{ end }}</button>
-    <a class="btn" href="/users">Cancel</a>
+    <a class="btn" href="{{ path "/users" }}">Cancel</a>
   </div>
 </form>
 {{ end }}

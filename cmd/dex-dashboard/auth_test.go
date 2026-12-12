@@ -398,7 +398,7 @@ func TestSanitizeNext(t *testing.T) {
 		"relative/path":        "",
 	}
 	for in, want := range tests {
-		if got := sanitizeNext(in); got != want {
+		if got := sanitizeNext("", in); got != want {
 			t.Errorf("sanitizeNext(%q) = %q, want %q", in, got, want)
 		}
 	}

@@ -2,8 +2,8 @@
 {{ define "content" }}
 {{ if and .Session .Session.CanWrite }}
 <div class="actions">
-  <a class="btn btn-primary" href="/connectors/new">New connector</a>
-  <form method="post" action="/connectors/reload">
+  <a class="btn btn-primary" href="{{ path "/connectors/new" }}">New connector</a>
+  <form method="post" action="{{ path "/connectors/reload" }}">
     <input type="hidden" name="csrf_token" value="{{ .Session.CSRFToken }}">
     <button type="submit" class="btn">Reload dex config</button>
   </form>
@@ -13,7 +13,7 @@
 <form method="get" class="lookup" style="margin-bottom:1rem">
   <input type="text" name="q" value="{{ .Filter }}" placeholder="Filter…">
   <button type="submit">Filter</button>
-  {{ if .Filter }}<a class="btn" href="{{ .SelfPath }}">Clear</a>{{ end }}
+  {{ if .Filter }}<a class="btn" href="{{ path .SelfPath }}">Clear</a>{{ end }}
 </form>
 {{ if and .Filter (lt .Shown .Total) }}
 <p class="note" style="margin-top:-.6rem">Showing {{ .Shown }} of {{ .Total }}.</p>
@@ -32,9 +32,9 @@
         <td class="muted">{{ len .Config }} bytes</td>
         {{ if and $.Session $.Session.CanWrite }}
         <td class="row-actions">
-          <a class="btn btn-sm" href="/connectors/edit?id={{ .Id }}">Edit</a>
-          <a class="btn btn-sm btn-danger" href="/connectors/sign-out?id={{ .Id }}">Sign out all</a>
-          <a class="btn btn-sm btn-danger" href="/connectors/delete?id={{ .Id }}">Delete</a>
+          <a class="btn btn-sm" href="{{ path "/connectors/edit" }}?id={{ .Id }}">Edit</a>
+          <a class="btn btn-sm btn-danger" href="{{ path "/connectors/sign-out" }}?id={{ .Id }}">Sign out all</a>
+          <a class="btn btn-sm btn-danger" href="{{ path "/connectors/delete" }}?id={{ .Id }}">Delete</a>
         </td>
         {{ end }}
       </tr>
@@ -43,7 +43,7 @@
   </table>
   {{ else }}
   <div class="empty">
-    {{ if .Filter }}No connectors match “{{ .Filter }}”. <a href="{{ .SelfPath }}">Show all {{ .Total }}</a>.
+    {{ if .Filter }}No connectors match “{{ .Filter }}”. <a href="{{ path .SelfPath }}">Show all {{ .Total }}</a>.
     {{ else }}No connectors returned.{{ end }}
   </div>
   {{ end }}

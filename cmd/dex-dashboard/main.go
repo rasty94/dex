@@ -49,7 +49,7 @@ func run() error {
 
 	ctx := context.Background()
 
-	vk, err := dexvalkey.New(ctx, c.Valkey)
+	vk, err := newValkeyWithRetry(ctx, c.Valkey, logger)
 	if err != nil {
 		return fmt.Errorf("valkey: %w", err)
 	}
@@ -71,6 +71,22 @@ func run() error {
 		return err
 	}
 
+	srv := &http.Server{
+		Addr:              c.Listen,
+		Handler:           securityHeaders(withPathPrefix(pathPrefix(c.BaseURL), newRoutes(d, auth, vk, logger))),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	logger.Info("dex-dashboard listening", "addr", c.Listen, "dex", c.Dex.GRPCAddress, "issuer", c.OIDC.Issuer)
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return err
+	}
+	return nil
+}
+
+// newRoutes registers every page, write and probe at its root path. Serving
+// under a public prefix is withPathPrefix's job, not the routes'.
+func newRoutes(d *dashboard, auth *authenticator, vk *dexvalkey.Client, logger *slog.Logger) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/callback", auth.handleCallback)
 	mux.HandleFunc("/logout", auth.requireAdmin(auth.requireCSRF(auth.handleLogout)))
@@ -78,7 +94,7 @@ func run() error {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintln(w, "ok")
 	})
-	mux.HandleFunc("/readyz", readyz(dex, vk, logger))
+	mux.HandleFunc("/readyz", readyz(d.dex, vk, logger))
 	mux.HandleFunc("/", auth.requireAdmin(d.handleIndex))
 	mux.HandleFunc("/clients", auth.requireAdmin(d.handleClients))
 	mux.HandleFunc("/connectors", auth.requireAdmin(d.handleConnectors))
@@ -181,17 +197,24 @@ func run() error {
 		d.handleConnectorDelete(w, r)
 	}))
 
-	srv := &http.Server{
-		Addr:              c.Listen,
-		Handler:           securityHeaders(mux),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
+	return mux
+}
 
-	logger.Info("dex-dashboard listening", "addr", c.Listen, "dex", c.Dex.GRPCAddress, "issuer", c.OIDC.Issuer)
-	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		return err
+// withPathPrefix serves the routes under prefix, the path BaseURL names when the
+// panel is published below the root. Routes keep their root paths: the prefix is
+// stripped on the way in, and every link out carries it. The probes also answer
+// at the root, because a load balancer or container health check reaches the
+// process directly and never sees the public path.
+func withPathPrefix(prefix string, routes *http.ServeMux) http.Handler {
+	if prefix == "" {
+		return routes
 	}
-	return nil
+	root := http.NewServeMux()
+	root.Handle("/healthz", routes)
+	root.Handle("/readyz", routes)
+	root.Handle(prefix+"/", http.StripPrefix(prefix, routes))
+	root.Handle(prefix, http.RedirectHandler(prefix+"/", http.StatusFound))
+	return root
 }
 
 // newAuthenticatorWithRetry gives dex a minute to come up before giving up on

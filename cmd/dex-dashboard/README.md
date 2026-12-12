@@ -62,6 +62,11 @@ cuadrar tres cosas:
    a arrancar: un panel de administración que deja entrar a cualquier usuario
    autenticado no tiene puerta.
 
+`baseURL` puede llevar ruta (`https://sso.example.com/dex-dashboard`): el panel sirve
+entonces todas sus páginas bajo ella, y `/healthz` y `/readyz` responden también en la
+raíz para las sondas. El cliente registrado en dex tiene que llevar
+`<baseURL>/callback` con esa ruta.
+
 La vista de conectores necesita además el feature flag `api_connectors_crud` de dex
 (`DEX_API_CONNECTORS_CRUD=true`); sin él, esa vista avisa del flag en lugar de
 romper la página entera.

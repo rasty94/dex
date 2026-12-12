@@ -33,12 +33,13 @@ func splitLines(s string) []string {
 
 // redirectWith sends the browser back to a listing with a one-line result.
 // Redirecting rather than rendering means a reload does not repeat the write.
-func redirectWith(w http.ResponseWriter, r *http.Request, path, msg string) {
+// path is app-relative; the public prefix is applied here.
+func (d *dashboard) redirectWith(w http.ResponseWriter, r *http.Request, path, msg string) {
 	sep := "?"
 	if strings.Contains(path, "?") {
 		sep = "&"
 	}
-	http.Redirect(w, r, path+sep+"msg="+url.QueryEscape(msg), http.StatusSeeOther)
+	http.Redirect(w, r, d.prefix+path+sep+"msg="+url.QueryEscape(msg), http.StatusSeeOther)
 }
 
 // ─────────────────────────── sessions ───────────────────────────
@@ -64,11 +65,11 @@ func (d *dashboard) handleRevokeRefresh(w http.ResponseWriter, r *http.Request) 
 	sess := sessionFrom(r.Context())
 	if notFound {
 		d.logger.Info("refresh token already gone", "actor", sess.Email, "client_id", clientID)
-		redirectWith(w, r, "/sessions", "That refresh token was already gone.")
+		d.redirectWith(w, r, "/sessions", "That refresh token was already gone.")
 		return
 	}
 	d.logger.Info("refresh token revoked", "actor", sess.Email, "client_id", clientID)
-	redirectWith(w, r, "/sessions", "Revoked the refresh token for "+clientID+".")
+	d.redirectWith(w, r, "/sessions", "Revoked the refresh token for "+clientID+".")
 }
 
 // handleRevokeAllRefresh cuts every session a user holds. This is the offboarding
@@ -105,12 +106,12 @@ func (d *dashboard) handleRevokeAllRefresh(w http.ResponseWriter, r *http.Reques
 	revoked, err := d.dex.revokeAllRefresh(r.Context(), sub)
 	if err != nil {
 		d.logger.Error("failed to revoke all refresh tokens", "err", err, "actor", sess.Email, "revoked", revoked)
-		redirectWith(w, r, "/sessions?sub="+url.QueryEscape(sub),
+		d.redirectWith(w, r, "/sessions?sub="+url.QueryEscape(sub),
 			fmt.Sprintf("Revoked %d before failing: %s", revoked, friendlyGRPCError(err)))
 		return
 	}
 	d.logger.Info("all refresh tokens revoked", "actor", sess.Email, "count", revoked)
-	redirectWith(w, r, "/sessions?sub="+url.QueryEscape(sub),
+	d.redirectWith(w, r, "/sessions?sub="+url.QueryEscape(sub),
 		fmt.Sprintf("Revoked %d refresh token(s).", revoked))
 }
 
@@ -128,11 +129,11 @@ func (d *dashboard) handleEndAuthSession(w http.ResponseWriter, r *http.Request)
 	sess := sessionFrom(r.Context())
 	if err := d.dex.deleteAuthSession(r.Context(), id); err != nil {
 		d.logger.Error("failed to end auth session", "err", err, "actor", sess.Email, "session_id", id)
-		redirectWith(w, r, back, friendlyGRPCError(err))
+		d.redirectWith(w, r, back, friendlyGRPCError(err))
 		return
 	}
 	d.logger.Info("auth session ended", "actor", sess.Email, "session_id", id)
-	redirectWith(w, r, back, "Ended that session.")
+	d.redirectWith(w, r, back, "Ended that session.")
 }
 
 // handleEndAllAuthSessions signs a user out of every browser, on every
@@ -166,11 +167,11 @@ func (d *dashboard) handleEndAllAuthSessions(w http.ResponseWriter, r *http.Requ
 	count, err := d.dex.terminateSessionsByUser(r.Context(), userID)
 	if err != nil {
 		d.logger.Error("failed to terminate sessions", "err", err, "actor", sess.Email, "user_id", userID)
-		redirectWith(w, r, back, friendlyGRPCError(err))
+		d.redirectWith(w, r, back, friendlyGRPCError(err))
 		return
 	}
 	d.logger.Info("sessions terminated", "actor", sess.Email, "user_id", userID, "count", count)
-	redirectWith(w, r, back, fmt.Sprintf("Ended %d session(s).", count))
+	d.redirectWith(w, r, back, fmt.Sprintf("Ended %d session(s).", count))
 }
 
 // handleDeleteMFASecret removes one enrolled second factor. This is the help
@@ -193,16 +194,16 @@ func (d *dashboard) handleDeleteMFASecret(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		d.logger.Error("failed to delete MFA secret", "err", err, "actor", sess.Email,
 			"user_id", userID, "connector_id", connID, "authenticator", authID)
-		redirectWith(w, r, back, friendlyGRPCError(err))
+		d.redirectWith(w, r, back, friendlyGRPCError(err))
 		return
 	}
 	if notFound {
-		redirectWith(w, r, back, "That second factor was already gone.")
+		d.redirectWith(w, r, back, "That second factor was already gone.")
 		return
 	}
 	d.logger.Info("MFA secret deleted", "actor", sess.Email,
 		"user_id", userID, "connector_id", connID, "authenticator", authID)
-	redirectWith(w, r, back, "Removed the second factor "+authID+".")
+	d.redirectWith(w, r, back, "Removed the second factor "+authID+".")
 }
 
 // handlePurgeIdentity performs the GDPR erasure of one identity. It is the only
@@ -231,16 +232,16 @@ func (d *dashboard) handlePurgeIdentity(w http.ResponseWriter, r *http.Request) 
 	notFound, err := d.dex.deleteUserIdentity(r.Context(), userID, connID)
 	if err != nil {
 		d.logger.Error("failed to purge identity", "err", err, "actor", sess.Email, "user_id", userID, "connector_id", connID)
-		redirectWith(w, r, back, friendlyGRPCError(err))
+		d.redirectWith(w, r, back, friendlyGRPCError(err))
 		return
 	}
 	if notFound {
-		redirectWith(w, r, "/sessions", "There was no such identity to purge.")
+		d.redirectWith(w, r, "/sessions", "There was no such identity to purge.")
 		return
 	}
 	d.logger.Info("identity purged", "actor", sess.Email, "user_id", userID, "connector_id", connID)
 	// Back to the empty form, not to the lookup: there is nothing left to show.
-	redirectWith(w, r, "/sessions", "Purged that identity and everything attached to it.")
+	d.redirectWith(w, r, "/sessions", "Purged that identity and everything attached to it.")
 }
 
 // purgeConfirmation builds the inventory shown before an erasure. Every lookup
@@ -319,11 +320,11 @@ func (d *dashboard) handleSignOutConnector(w http.ResponseWriter, r *http.Reques
 	count, err := d.dex.terminateSessionsByConnector(r.Context(), connID)
 	if err != nil {
 		d.logger.Error("failed to terminate connector sessions", "err", err, "actor", sess.Email, "connector_id", connID)
-		redirectWith(w, r, "/connectors", friendlyGRPCError(err))
+		d.redirectWith(w, r, "/connectors", friendlyGRPCError(err))
 		return
 	}
 	d.logger.Info("connector sessions terminated", "actor", sess.Email, "connector_id", connID, "count", count)
-	redirectWith(w, r, "/connectors", fmt.Sprintf("Ended %d session(s) on %s.", count, connID))
+	d.redirectWith(w, r, "/connectors", fmt.Sprintf("Ended %d session(s) on %s.", count, connID))
 }
 
 // firstNonEmpty returns the first non-empty string, so a handler can accept the
@@ -354,15 +355,15 @@ func (d *dashboard) handleRevokeConsent(w http.ResponseWriter, r *http.Request) 
 	notFound, err := d.dex.revokeConsent(r.Context(), userID, connID, clientID)
 	if err != nil {
 		d.logger.Error("failed to revoke consent", "err", err, "actor", sess.Email, "client_id", clientID)
-		redirectWith(w, r, back, friendlyGRPCError(err))
+		d.redirectWith(w, r, back, friendlyGRPCError(err))
 		return
 	}
 	if notFound {
-		redirectWith(w, r, back, "That consent was already gone.")
+		d.redirectWith(w, r, back, "That consent was already gone.")
 		return
 	}
 	d.logger.Info("consent revoked", "actor", sess.Email, "user_id", userID, "client_id", clientID)
-	redirectWith(w, r, back, "Withdrew consent for "+clientID+".")
+	d.redirectWith(w, r, back, "Withdrew consent for "+clientID+".")
 }
 
 // backToSessions rebuilds the lookup the operator was on, so ending a session
@@ -451,7 +452,7 @@ func (d *dashboard) handleClientSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.logger.Info("client updated", "actor", sess.Email, "client_id", id)
-		redirectWith(w, r, "/clients", "Updated "+id+".")
+		d.redirectWith(w, r, "/clients", "Updated "+id+".")
 		return
 	}
 
@@ -487,7 +488,7 @@ func (d *dashboard) handleClientSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.logger.Info("client created", "actor", sess.Email, "client_id", id)
-	redirectWith(w, r, "/clients", "Created "+id+".")
+	d.redirectWith(w, r, "/clients", "Created "+id+".")
 }
 
 // handleClientDelete shows a confirmation page on GET and deletes on POST.
@@ -524,11 +525,11 @@ func (d *dashboard) handleClientDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	sess := sessionFrom(r.Context())
 	if notFound {
-		redirectWith(w, r, "/clients", "No client with ID "+id+".")
+		d.redirectWith(w, r, "/clients", "No client with ID "+id+".")
 		return
 	}
 	d.logger.Info("client deleted", "actor", sess.Email, "client_id", id)
-	redirectWith(w, r, "/clients", "Deleted "+id+".")
+	d.redirectWith(w, r, "/clients", "Deleted "+id+".")
 }
 
 // ─────────────────────────── local users ───────────────────────────
@@ -626,7 +627,7 @@ func (d *dashboard) handleUserSave(w http.ResponseWriter, r *http.Request) {
 		}
 		d.logger.Info("local user updated", "actor", sess.Email, "user", email,
 			"password_changed", hash != nil, "groups", groups)
-		redirectWith(w, r, "/users", "Updated "+email+".")
+		d.redirectWith(w, r, "/users", "Updated "+email+".")
 		return
 	}
 
@@ -651,7 +652,7 @@ func (d *dashboard) handleUserSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.logger.Info("local user created", "actor", sess.Email, "user", email)
-	redirectWith(w, r, "/users", "Created "+email+".")
+	d.redirectWith(w, r, "/users", "Created "+email+".")
 }
 
 func (d *dashboard) handleUserDelete(w http.ResponseWriter, r *http.Request) {
@@ -685,11 +686,11 @@ func (d *dashboard) handleUserDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	sess := sessionFrom(r.Context())
 	if notFound {
-		redirectWith(w, r, "/users", "No local user with email "+email+".")
+		d.redirectWith(w, r, "/users", "No local user with email "+email+".")
 		return
 	}
 	d.logger.Info("local user deleted", "actor", sess.Email, "user", email)
-	redirectWith(w, r, "/users", "Deleted "+email+".")
+	d.redirectWith(w, r, "/users", "Deleted "+email+".")
 }
 
 // confirmData drives the shared confirmation page.
@@ -878,7 +879,7 @@ func (d *dashboard) handleConnectorSave(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		d.logger.Info("connector updated", "actor", sess.Email, "connector_id", id)
-		redirectWith(w, r, "/connectors", "Updated "+id+".")
+		d.redirectWith(w, r, "/connectors", "Updated "+id+".")
 		return
 	}
 
@@ -895,7 +896,7 @@ func (d *dashboard) handleConnectorSave(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	d.logger.Info("connector created", "actor", sess.Email, "connector_id", id)
-	redirectWith(w, r, "/connectors", "Created "+id+".")
+	d.redirectWith(w, r, "/connectors", "Created "+id+".")
 }
 
 func (d *dashboard) handleConnectorDelete(w http.ResponseWriter, r *http.Request) {
@@ -929,11 +930,11 @@ func (d *dashboard) handleConnectorDelete(w http.ResponseWriter, r *http.Request
 	}
 	sess := sessionFrom(r.Context())
 	if notFound {
-		redirectWith(w, r, "/connectors", "No connector with ID "+id+".")
+		d.redirectWith(w, r, "/connectors", "No connector with ID "+id+".")
 		return
 	}
 	d.logger.Info("connector deleted", "actor", sess.Email, "connector_id", id)
-	redirectWith(w, r, "/connectors", "Deleted "+id+".")
+	d.redirectWith(w, r, "/connectors", "Deleted "+id+".")
 }
 
 // handleReloadConfig asks dex to re-read its configuration file. Useful right
@@ -947,5 +948,5 @@ func (d *dashboard) handleReloadConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.logger.Info("dex configuration reloaded", "actor", sess.Email)
-	redirectWith(w, r, "/connectors", msg)
+	d.redirectWith(w, r, "/connectors", msg)
 }

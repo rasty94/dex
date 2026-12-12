@@ -2,7 +2,10 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/ghodss/yaml"
@@ -19,6 +22,8 @@ type Config struct {
 
 	// BaseURL is the dashboard's own public URL, used to build the OIDC
 	// redirect URI. Must match the redirect URI registered on the dex client.
+	// A path in it (https://host/dex-dashboard) publishes the panel under that
+	// prefix; see pathPrefix.
 	BaseURL string `json:"baseURL"`
 
 	// TrustForwardedFor makes the login throttle read the client address from
@@ -185,6 +190,14 @@ func loadConfig(path string) (*Config, error) {
 // validate refuses a configuration that would start an admin panel nobody can
 // administer, or one that anybody can walk into.
 func (c *Config) validate() error {
+	if _, err := url.Parse(c.BaseURL); err != nil {
+		return fmt.Errorf("baseURL is not a valid URL: %w", err)
+	}
+	// The prefix becomes a ServeMux pattern, which panics on characters such as
+	// "{" or a space; refuse them here with a message instead.
+	if p := pathPrefix(c.BaseURL); !validPrefix.MatchString(p) {
+		return fmt.Errorf("baseURL path %q may only contain letters, digits and - . _ ~ between slashes", p)
+	}
 	switch {
 	case c.BaseURL == "":
 		return fmt.Errorf("baseURL is required: it builds the OIDC redirect URI")
@@ -200,6 +213,22 @@ func (c *Config) validate() error {
 		return fmt.Errorf("admin.groups or admin.emails is required: refusing to grant every authenticated user administrative access")
 	}
 	return nil
+}
+
+// pathPrefix is the path BaseURL serves the panel under, without a trailing
+// slash: "" when the panel sits at the root. Routes, links and redirects are all
+// built on it, so "https://host/dex-dashboard/" answers under /dex-dashboard/.
+// validate has already refused a BaseURL that does not parse.
+// validPrefix is the empty prefix or one or more "/segment" parts of unreserved
+// URL characters.
+var validPrefix = regexp.MustCompile(`^(/[A-Za-z0-9._~-]+)*$`)
+
+func pathPrefix(baseURL string) string {
+	u, err := url.Parse(baseURL)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(u.EscapedPath(), "/")
 }
 
 func trimSpace(b []byte) []byte {

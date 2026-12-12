@@ -13,12 +13,12 @@
   <p style="margin:.8rem 0 0"><strong>{{ .Alert }}</strong></p>
   {{ end }}
 </div>
-<form method="post" action="{{ .Action }}" class="actions">
+<form method="post" action="{{ path .Action }}" class="actions">
   {{ with $.Session }}<input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">{{ end }}
   {{ if .Field }}<input type="hidden" name="{{ .Field }}" value="{{ .Value }}">{{ end }}
   {{ range $k, $v := .Fields }}<input type="hidden" name="{{ $k }}" value="{{ $v }}">{{ end }}
   <button type="submit" class="btn btn-danger">{{ .Confirm }}</button>
-  <a class="btn" href="{{ .Cancel }}">Cancel</a>
+  <a class="btn" href="{{ path .Cancel }}">Cancel</a>
 </form>
 {{ end }}
 {{ end }}

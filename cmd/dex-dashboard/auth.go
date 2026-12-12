@@ -149,12 +149,15 @@ func sessionsFor(c *Config, vk *dexvalkey.Client, logger *slog.Logger) sessions 
 
 // authenticator runs the OIDC login against dex and decides who is an admin.
 type authenticator struct {
-	provider     *oidc.Provider
-	verifier     *oidc.IDTokenVerifier
-	oauth2       oauth2.Config
-	sessions     sessions
-	admin        AdminConfig
-	secure       bool
+	provider *oidc.Provider
+	verifier *oidc.IDTokenVerifier
+	oauth2   oauth2.Config
+	sessions sessions
+	admin    AdminConfig
+	secure   bool
+	// prefix is the path the panel is published under (see pathPrefix). Routes
+	// see paths without it, so every URL sent to the browser is built with it.
+	prefix       string
 	reauthWindow time.Duration
 	loginLimiter *attemptLimiter
 	// trustXFF mirrors Config.TrustForwardedFor: whether the throttle key may
@@ -193,6 +196,7 @@ func newAuthenticator(ctx context.Context, c *Config, vk *dexvalkey.Client, logg
 		sessions:     sessionsFor(c, vk, logger),
 		admin:        c.Admin,
 		secure:       strings.HasPrefix(c.BaseURL, "https://"),
+		prefix:       pathPrefix(c.BaseURL),
 		reauthWindow: c.Admin.ReauthWindow,
 		loginLimiter: newAttemptLimiter(10, time.Minute, vk),
 		trustXFF:     c.TrustForwardedFor,
@@ -281,7 +285,7 @@ func (a *authenticator) startLogin(w http.ResponseWriter, r *http.Request, next 
 	http.SetCookie(w, a.cookie(stateCookie, state, int(10*time.Minute/time.Second)))
 	// Where to come back to. Sanitized the same way as the login form's "back"
 	// link: an unchecked return path is an open redirect.
-	http.SetCookie(w, a.cookie(nextCookie, sanitizeNext(next), int(10*time.Minute/time.Second)))
+	http.SetCookie(w, a.cookie(nextCookie, sanitizeNext(a.prefix, next), int(10*time.Minute/time.Second)))
 
 	opts := []oauth2.AuthCodeOption{}
 	if forceReauth {
@@ -290,11 +294,11 @@ func (a *authenticator) startLogin(w http.ResponseWriter, r *http.Request, next 
 	http.Redirect(w, r, a.oauth2.AuthCodeURL(state, opts...), http.StatusFound)
 }
 
-// sanitizeNext permits only a same-origin absolute path as the post-login
-// destination. An absolute URL, a scheme-relative "//host" or a "/\host" that
-// browsers treat as protocol-relative would turn the login into an open
-// redirect.
-func sanitizeNext(next string) string {
+// sanitizeNext permits only a same-origin absolute path under prefix as the
+// post-login destination. An absolute URL, a scheme-relative "//host" or a
+// "/\host" that browsers treat as protocol-relative would turn the login into an
+// open redirect; a path outside the prefix is not the panel and is refused too.
+func sanitizeNext(prefix, next string) string {
 	if next == "" {
 		return ""
 	}
@@ -306,6 +310,9 @@ func sanitizeNext(next string) string {
 		return ""
 	}
 	if len(next) >= 2 && (next[1] == '/' || next[1] == '\\') {
+		return ""
+	}
+	if !strings.HasPrefix(next, prefix+"/") {
 		return ""
 	}
 	return next
@@ -395,9 +402,9 @@ func (a *authenticator) handleCallback(w http.ResponseWriter, r *http.Request) {
 	a.logger.Info("dashboard login", "email", claims.Email, "can_write", canWrite)
 	http.SetCookie(w, a.cookie(sessionCookie, id, int(a.admin.SessionTTL/time.Second)))
 
-	next := "/"
+	next := a.prefix + "/"
 	if c, err := a.readCookie(r, nextCookie); err == nil {
-		if clean := sanitizeNext(c.Value); clean != "" {
+		if clean := sanitizeNext(a.prefix, c.Value); clean != "" {
 			next = clean
 		}
 		http.SetCookie(w, a.cookie(nextCookie, "", -1))
@@ -410,7 +417,7 @@ func (a *authenticator) handleLogout(w http.ResponseWriter, r *http.Request) {
 		a.sessions.delete(r.Context(), c.Value)
 	}
 	http.SetCookie(w, a.cookie(sessionCookie, "", -1))
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, a.prefix+"/", http.StatusSeeOther)
 }
 
 type ctxKey string
@@ -455,7 +462,7 @@ func (a *authenticator) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, "Session expired. Reload and sign in again.", http.StatusUnauthorized)
 			return
 		}
-		a.startLogin(w, r, r.URL.RequestURI(), false)
+		a.startLogin(w, r, a.prefix+r.URL.RequestURI(), false)
 	}
 }
 
@@ -615,6 +622,6 @@ func (a *authenticator) requireFreshAuth(next http.HandlerFunc) http.HandlerFunc
 		}
 
 		a.logger.Info("re-authentication required", "email", sess.Email, "path", r.URL.Path)
-		a.startLogin(w, r, r.URL.RequestURI(), true)
+		a.startLogin(w, r, a.prefix+r.URL.RequestURI(), true)
 	}
 }

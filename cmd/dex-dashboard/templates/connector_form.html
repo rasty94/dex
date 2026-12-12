@@ -2,7 +2,7 @@
 {{ define "content" }}
 {{ with .Data }}
 {{ if not .Editing }}
-<form method="get" action="/connectors/new" class="lookup" style="margin-bottom:1.25rem">
+<form method="get" action="{{ path "/connectors/new" }}" class="lookup" style="margin-bottom:1.25rem">
   <select name="type">
     <option value="">Start from a type…</option>
     {{ $chosen := .Type }}
@@ -14,7 +14,7 @@
 real fields, in the order its own config declares them, so the essentials come first.</p>
 {{ end }}
 
-<form method="post" action="/connectors/save">
+<form method="post" action="{{ path "/connectors/save" }}">
   <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
   <input type="hidden" name="editing" value="{{ if .Editing }}1{{ else }}0{{ end }}">
 
@@ -70,7 +70,7 @@ real fields, in the order its own config declares them, so the essentials come f
 
   <div class="actions">
     <button type="submit" class="btn btn-primary">{{ if .Editing }}Save changes{{ else }}Create connector{{ end }}</button>
-    <a class="btn" href="/connectors">Cancel</a>
+    <a class="btn" href="{{ path "/connectors" }}">Cancel</a>
   </div>
 </form>
 {{ end }}

@@ -1,11 +1,13 @@
-# dex-dashboard — read-only administration panel.
+# dex-dashboard — administration panel for dex.
 #
 # Bind it to a private interface: this panel administers the identity provider
 # and is not meant to face the internet.
 listen: 127.0.0.1:5556
 
 # The dashboard's own public URL. The OIDC redirect URI is built from it, and
-# must match the one registered on the dex client below.
+# must match the one registered on the dex client below. It may carry a path
+# (https://sso.example.com/dex-dashboard): the panel then serves every page
+# under it, while /healthz and /readyz also answer at the root for probes.
 baseURL: http://127.0.0.1:5556
 
 # Whether to read the client address of the login throttle from the

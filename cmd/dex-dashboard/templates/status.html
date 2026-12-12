@@ -55,7 +55,7 @@
 
 {{ if and $.Session $.Session.CanWrite }}
 <div class="actions" style="margin-top:1.5rem">
-  <a class="btn" href="/export">Export configuration…</a>
+  <a class="btn" href="{{ path "/export" }}">Export configuration…</a>
 </div>
 <p class="note" style="margin-top:-.6rem">Clients and connectors as YAML, for backup or version
 control. The file contains live credentials, so the download is confirmed and audited.</p>

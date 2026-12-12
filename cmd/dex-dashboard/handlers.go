@@ -30,6 +30,9 @@ type dashboard struct {
 	telemetry *telemetry
 	pages     map[string]*template.Template
 	logger    *slog.Logger
+	// prefix is the public path the panel lives under (see pathPrefix). Go code
+	// builds app-relative paths; anything sent to the browser gets it applied.
+	prefix string
 }
 
 // pageTemplates are the views, each paired with the shared layout.
@@ -53,16 +56,24 @@ var templateFuncs = template.FuncMap{
 // in a single set those definitions overwrite each other — the last file parsed
 // would win and every page would render the same body.
 func newDashboard(dex *dexClient, auth *authenticator, tel *telemetry, logger *slog.Logger) (*dashboard, error) {
+	// Without an authenticator (tests of the handlers alone) there is no public
+	// path, so the panel is served at the root.
+	prefix := ""
+	if auth != nil {
+		prefix = auth.prefix
+	}
+	// path turns an app-relative link into the one the browser must follow.
+	funcs := template.FuncMap{"path": func(p string) string { return prefix + p }}
 	pages := make(map[string]*template.Template, len(pageTemplates))
 	for _, name := range pageTemplates {
-		t, err := template.New(name).Funcs(templateFuncs).
+		t, err := template.New(name).Funcs(templateFuncs).Funcs(funcs).
 			ParseFS(templateFS, "templates/layout.html", "templates/"+name)
 		if err != nil {
 			return nil, fmt.Errorf("parse template %s: %w", name, err)
 		}
 		pages[name] = t
 	}
-	return &dashboard{dex: dex, auth: auth, telemetry: tel, pages: pages, logger: logger}, nil
+	return &dashboard{dex: dex, auth: auth, telemetry: tel, pages: pages, logger: logger, prefix: prefix}, nil
 }
 
 // page is what every template receives.

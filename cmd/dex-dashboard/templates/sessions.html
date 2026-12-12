@@ -2,14 +2,14 @@
 {{ define "content" }}
 {{ with .Data }}
 <div class="card" style="padding:1.1rem 1.25rem; margin-bottom:1.25rem">
-  <form method="get" action="/sessions" class="lookup" style="margin-bottom:.9rem">
+  <form method="get" action="{{ path "/sessions" }}" class="lookup" style="margin-bottom:.9rem">
     <input type="text" name="sub" value="{{ .Subject }}" placeholder="sub claim from the user's ID token">
     <button type="submit">Look up by sub</button>
   </form>
 
   <div class="muted" style="font-size:13px; margin:.2rem 0 .9rem">or</div>
 
-  <form method="get" action="/sessions" class="lookup" style="margin-bottom:0">
+  <form method="get" action="{{ path "/sessions" }}" class="lookup" style="margin-bottom:0">
     <input type="text" name="user_id" value="{{ .UserID }}" placeholder="user ID in the connector">
     <select name="conn_id">
       {{ $current := .ConnID }}
@@ -22,7 +22,7 @@
 <p class="note">dex keys refresh tokens on the <code>sub</code> claim, which encodes the user
 <em>and</em> the connector they came from. Either paste one from a token, or give the two
 halves and the dashboard builds it. For a local user the ID is the one on the
-<a href="/users">Local users</a> page; for Keystone or LDAP it is the ID in that provider,
+<a href="{{ path "/users" }}">Local users</a> page; for Keystone or LDAP it is the ID in that provider,
 not the email address.</p>
 
 {{ if .Subject }}<p class="note">Subject: <code>{{ .Subject }}</code></p>{{ end }}
@@ -33,7 +33,7 @@ not the email address.</p>
 <h2 class="section">Identity</h2>
 {{ if and $.Session $.Session.CanWrite }}
 <div class="actions">
-  <a class="btn btn-danger" href="/sessions/purge?user_id={{ $.Data.UserID }}&amp;conn_id={{ $.Data.ConnID }}&amp;sub={{ $.Data.Subject }}">Erase this identity (GDPR)</a>
+  <a class="btn btn-danger" href="{{ path "/sessions/purge" }}?user_id={{ $.Data.UserID }}&amp;conn_id={{ $.Data.ConnID }}&amp;sub={{ $.Data.Subject }}">Erase this identity (GDPR)</a>
 </div>
 {{ end }}
 <div class="card" style="padding:1.1rem 1.25rem">
@@ -68,7 +68,7 @@ worth checking there is another before removing.</p>
         <td class="muted">{{ range $i, $c := .WebauthnCredentials }}{{ if $i }}, {{ end }}{{ if $c.DisplayName }}{{ $c.DisplayName }}{{ else }}unnamed key{{ end }}{{ else }}&mdash;{{ end }}</td>
         {{ if and $.Session $.Session.CanWrite }}
         <td class="row-actions">
-          <form method="post" action="/sessions/mfa-delete">
+          <form method="post" action="{{ path "/sessions/mfa-delete" }}">
             <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
             <input type="hidden" name="authenticator_id" value="{{ .AuthenticatorId }}">
             <input type="hidden" name="sub" value="{{ $.Data.Subject }}">
@@ -102,7 +102,7 @@ It does not sign anyone out.</p>
         <td class="muted">{{ range $i, $s := .Scopes }}{{ if $i }}, {{ end }}{{ $s }}{{ end }}</td>
         {{ if and $.Session $.Session.CanWrite }}
         <td class="row-actions">
-          <form method="post" action="/sessions/revoke-consent">
+          <form method="post" action="{{ path "/sessions/revoke-consent" }}">
             <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
             <input type="hidden" name="client_id" value="{{ .ClientId }}">
             <input type="hidden" name="sub" value="{{ $.Data.Subject }}">
@@ -133,7 +133,7 @@ issued from it.</p>
 {{ else }}
 {{ if and .AuthSessions $.Session $.Session.CanWrite }}
 <div class="actions">
-  <a class="btn btn-danger" href="/sessions/end-all?user_id={{ .UserID }}&amp;sub={{ .Subject }}&amp;conn_id={{ .ConnID }}">Sign out of every browser</a>
+  <a class="btn btn-danger" href="{{ path "/sessions/end-all" }}?user_id={{ .UserID }}&amp;sub={{ .Subject }}&amp;conn_id={{ .ConnID }}">Sign out of every browser</a>
 </div>
 {{ end }}
 <div class="card scroll">
@@ -151,7 +151,7 @@ issued from it.</p>
         <td class="muted">{{ ts .IdleExpiry }}</td>
         {{ if and $.Session $.Session.CanWrite }}
         <td class="row-actions">
-          <form method="post" action="/sessions/end">
+          <form method="post" action="{{ path "/sessions/end" }}">
             <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
             <input type="hidden" name="session_id" value="{{ .Id }}">
             <input type="hidden" name="sub" value="{{ $.Data.Subject }}">
@@ -175,7 +175,7 @@ issued from it.</p>
 
 {{ if and .Tokens $.Session $.Session.CanWrite }}
 <div class="actions">
-  <a class="btn btn-danger" href="/sessions/revoke-all?sub={{ .Subject }}">Revoke all sessions for this user</a>
+  <a class="btn btn-danger" href="{{ path "/sessions/revoke-all" }}?sub={{ .Subject }}">Revoke all sessions for this user</a>
 </div>
 {{ end }}
 <div class="card scroll">
@@ -191,7 +191,7 @@ issued from it.</p>
         <td class="muted">{{ ts .LastUsed }}</td>
         {{ if and $.Session $.Session.CanWrite }}
         <td class="row-actions">
-          <form method="post" action="/sessions/revoke">
+          <form method="post" action="{{ path "/sessions/revoke" }}">
             <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
             <input type="hidden" name="sub" value="{{ $.Data.Subject }}">
             <input type="hidden" name="client_id" value="{{ .ClientId }}">

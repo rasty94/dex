@@ -1,7 +1,7 @@
 {{ define "client_form.html" }}{{ template "layout" . }}{{ end }}
 {{ define "content" }}
 {{ with .Data }}
-<form method="post" action="/clients/save">
+<form method="post" action="{{ path "/clients/save" }}">
   <input type="hidden" name="csrf_token" value="{{ $.Session.CSRFToken }}">
   <input type="hidden" name="editing" value="{{ if .Editing }}1{{ else }}0{{ end }}">
 
@@ -105,7 +105,7 @@
 
   <div class="actions">
     <button type="submit" class="btn btn-primary">{{ if .Editing }}Save changes{{ else }}Create client{{ end }}</button>
-    <a class="btn" href="/clients">Cancel</a>
+    <a class="btn" href="{{ path "/clients" }}">Cancel</a>
   </div>
 </form>
 {{ end }}

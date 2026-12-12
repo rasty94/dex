@@ -91,18 +91,18 @@ form.lookup button { font: inherit; padding: .5rem 1rem; border: 0; border-radiu
     <span class="brand">dex</span>
     {{ if and .Session .Session.CanWrite }}<span class="badge">admin</span>{{ else }}<span class="badge">read only</span>{{ end }}
     <nav>
-      <a href="/" {{ if eq .Nav "overview" }}class="on"{{ end }}>Overview</a>
-      <a href="/clients" {{ if eq .Nav "clients" }}class="on"{{ end }}>Clients</a>
-      <a href="/connectors" {{ if eq .Nav "connectors" }}class="on"{{ end }}>Connectors</a>
-      <a href="/users" {{ if eq .Nav "users" }}class="on"{{ end }}>Local users</a>
-      <a href="/sessions" {{ if eq .Nav "sessions" }}class="on"{{ end }}>Sessions</a>
-      <a href="/status" {{ if eq .Nav "status" }}class="on"{{ end }}>Status</a>
-      <a href="/discovery" {{ if eq .Nav "discovery" }}class="on"{{ end }}>Discovery</a>
+      <a href="{{ path "/" }}" {{ if eq .Nav "overview" }}class="on"{{ end }}>Overview</a>
+      <a href="{{ path "/clients" }}" {{ if eq .Nav "clients" }}class="on"{{ end }}>Clients</a>
+      <a href="{{ path "/connectors" }}" {{ if eq .Nav "connectors" }}class="on"{{ end }}>Connectors</a>
+      <a href="{{ path "/users" }}" {{ if eq .Nav "users" }}class="on"{{ end }}>Local users</a>
+      <a href="{{ path "/sessions" }}" {{ if eq .Nav "sessions" }}class="on"{{ end }}>Sessions</a>
+      <a href="{{ path "/status" }}" {{ if eq .Nav "status" }}class="on"{{ end }}>Status</a>
+      <a href="{{ path "/discovery" }}" {{ if eq .Nav "discovery" }}class="on"{{ end }}>Discovery</a>
     </nav>
     {{ with .Session }}
     <div class="who">
       <span>{{ if .Name }}{{ .Name }}{{ else }}{{ .Email }}{{ end }}</span>
-      <form method="post" action="/logout">
+      <form method="post" action="{{ path "/logout" }}">
         <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
         <button type="submit">Sign out</button>
       </form>
