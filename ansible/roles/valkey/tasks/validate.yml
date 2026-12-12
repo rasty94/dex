@@ -1,0 +1,19 @@
+# Este nodo es nuestro: lo instala, escribe su configuracion y lo arranca este
+# mismo rol (a diferencia de dex_storage, que avisa en vez de negarse). Sin
+# contrasena, requirepass/masterauth quedan en "" (ver managed.conf.j2) y
+# cualquier cliente que alcance el puerto TLS entra sin credenciales.
+#
+# valkey_allow_no_password perdona solo la contrasena vacia (converge de prueba
+# desechable). La de ejemplo de group_vars/all.yml es publica y no se perdona.
+- name: La contrasena dex_valkey_password no puede estar vacia ni con el valor de ejemplo
+  ansible.builtin.assert:
+    that:
+      - (dex_valkey_password | default('', true) | string | length > 0) or (valkey_allow_no_password | bool)
+      - "'cambiame' not in (dex_valkey_password | default('', true) | string)"
+    fail_msg: >-
+      dex_valkey_password esta vacia o tiene el valor de ejemplo (cambiame). Vacia,
+      este nodo aceptaria cualquier cliente sin contrasena. Ponle una contrasena
+      real, cifrada con ansible-vault en group_vars. Si esto es un converge de
+      prueba desechable, valkey_allow_no_password: true perdona la vacia, pero no
+      la de ejemplo.
+    quiet: true

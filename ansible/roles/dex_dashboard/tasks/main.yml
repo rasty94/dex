@@ -1,3 +1,6 @@
+- name: Validacion de los secretos del panel
+  ansible.builtin.include_tasks: validate.yml
+
 - name: Directorio de configuracion del panel
   ansible.builtin.file:
     path: "{{ dex_dashboard_config_dir }}"

@@ -1,0 +1,39 @@
+# Los secretos de dex no pueden quedar vacios ni con el valor de ejemplo de
+# group_vars/all.yml, que es publico. El mensaje nombra la variable, nunca su valor.
+- name: Los secretos de dex no pueden estar vacios ni con el valor de ejemplo
+  ansible.builtin.assert:
+    that:
+      - (hostvars[inventory_hostname][item] | default('', true) | string | length) > 0
+      - "'cambiame' not in (hostvars[inventory_hostname][item] | default('', true) | string)"
+    fail_msg: >-
+      {{ item }} esta vacia o tiene el valor de ejemplo (cambiame). Ponle un
+      secreto real, cifrado con ansible-vault en group_vars.
+    quiet: true
+  loop:
+    - dex_storage_password
+    - dex_grpc_token
+
+# dex_valkey_password solo entra en config.yaml si hay grupo valkey (ver
+# templates/config.yaml.j2): sin ese grupo no se comprueba.
+- name: La contrasena dex_valkey_password no puede estar vacia ni con el valor de ejemplo
+  ansible.builtin.assert:
+    that:
+      - (dex_valkey_password | default('', true) | string | length) > 0
+      - "'cambiame' not in (dex_valkey_password | default('', true) | string)"
+    fail_msg: >-
+      dex_valkey_password esta vacia o tiene el valor de ejemplo (cambiame). Ponle
+      una contrasena real, cifrada con ansible-vault en group_vars.
+    quiet: true
+  when: (groups['valkey'] | default([])) | length > 0
+
+# La clave de las cookies de sesion del ejemplo no lleva "cambiame", asi que se
+# compara con su valor literal. dex ya comprueba su longitud al arrancar.
+- name: La clave dex_session_cookie_key no puede estar vacia ni ser la del ejemplo
+  ansible.builtin.assert:
+    that:
+      - (dex_session_cookie_key | default('', true) | string | length) > 0
+      - (dex_session_cookie_key | default('', true) | string) != 'treinta-y-dos-bytes-exactos-aqui'
+    fail_msg: >-
+      dex_session_cookie_key esta vacia o es la del inventario de ejemplo. Genera
+      una clave aleatoria de 32 bytes y cifrala con ansible-vault en group_vars.
+    quiet: true

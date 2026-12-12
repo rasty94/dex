@@ -1,0 +1,22 @@
+# Este nodo es nuestro: lo instala, escribe su configuracion y lo arranca este
+# mismo rol, a diferencia de dex_storage --que avisa en vez de negarse porque
+# la base de datos no era nuestra--. Desde esta fase si lo es.
+#
+# mariadb_allow_no_password perdona solo la contrasena vacia (converge de prueba
+# desechable). La de ejemplo de group_vars/all.yml es publica y no se perdona.
+- name: Las contrasenas de MariaDB no pueden estar vacias ni con el valor de ejemplo
+  ansible.builtin.assert:
+    that:
+      - (hostvars[inventory_hostname][item] | default('', true) | string | length > 0) or (mariadb_allow_no_password | bool)
+      - "'cambiame' not in (hostvars[inventory_hostname][item] | default('', true) | string)"
+    fail_msg: >-
+      {{ item }} esta vacia o tiene el valor de ejemplo (cambiame). Va cifrada con
+      ansible-vault en group_vars. Si esto es un converge de prueba desechable,
+      mariadb_allow_no_password: true perdona la vacia, pero no la de ejemplo.
+    quiet: true
+  loop:
+    - mariadb_root_password
+    - dex_storage_password
+    - mariadb_repl_password
+    - mariadb_probe_password
+    - mariadb_orchestrator_password

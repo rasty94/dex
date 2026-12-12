@@ -1,0 +1,10 @@
+- name: La contrasena de orchestrator no puede estar vacia ni con el valor de ejemplo
+  ansible.builtin.assert:
+    that:
+      - (mariadb_orchestrator_password | default('', true) | string | length) > 0
+      - "'cambiame' not in (mariadb_orchestrator_password | default('', true) | string)"
+    fail_msg: >-
+      mariadb_orchestrator_password esta vacia o tiene el valor de ejemplo
+      (cambiame). Es el usuario con el que orchestrator habla a los dos MariaDB, y
+      lleva SUPER: va cifrada con ansible-vault en group_vars.
+    quiet: true

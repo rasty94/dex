@@ -1,21 +1,5 @@
-# Este nodo es nuestro: lo instala, escribe su configuracion y lo arranca este
-# mismo rol, a diferencia de dex_storage --que avisa en vez de negarse porque
-# la base de datos no era nuestra--. Desde esta fase si lo es.
-- name: Las contrasenas de MariaDB no pueden quedar vacias sin querer
-  ansible.builtin.assert:
-    that:
-      - (mariadb_root_password | default('') | length > 0) or (mariadb_allow_no_password | bool)
-      - (dex_storage_password | default('') | length > 0) or (mariadb_allow_no_password | bool)
-      - (mariadb_repl_password | default('') | length > 0) or (mariadb_allow_no_password | bool)
-      - (mariadb_probe_password | default('') | length > 0) or (mariadb_allow_no_password | bool)
-      - (mariadb_orchestrator_password | default('') | length > 0) or (mariadb_allow_no_password | bool)
-    fail_msg: >-
-      Falta alguna de mariadb_root_password, dex_storage_password,
-      mariadb_repl_password, mariadb_probe_password o
-      mariadb_orchestrator_password. Van cifradas con ansible-vault en
-      group_vars. Si esto es un converge de prueba desechable,
-      mariadb_allow_no_password: true.
-    success_msg: Las cinco contrasenas de MariaDB estan presentes.
+- name: Validacion de las contrasenas de MariaDB
+  ansible.builtin.include_tasks: validate.yml
 
 # server_id no tiene default en el rol: es la identidad de replicacion y va
 # explicita en el inventario. Un assert propio, porque el fallo por defecto

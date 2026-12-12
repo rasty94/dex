@@ -1,3 +1,6 @@
+- name: Validacion de los secretos de dex
+  ansible.builtin.include_tasks: validate.yml
+
 - name: La base de datos tiene que responder antes de arrancar dex
   # Un mensaje de Ansible es mejor que un contenedor en bucle de reinicio.
   # wait_for ya falla solo por timeout, no hace falta registrar y repetir el

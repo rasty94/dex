@@ -1,3 +1,6 @@
+- name: Validacion de la contrasena de orchestrator
+  ansible.builtin.include_tasks: validate.yml
+
 - name: El raft necesita un numero impar de votantes, y tres es el numero
   # Con dos nodos de datos, la decision de promover no puede tomarse ahi: un
   # nodo solo no distingue "el otro se ha muerto" de "me he quedado aislado".
@@ -15,16 +18,6 @@
       igual que el tercer sentinel de la fase 2.
     success_msg: El raft de orchestrator tiene un numero impar de votantes.
   run_once: true
-
-- name: La contrasena de orchestrator no puede quedar vacia
-  ansible.builtin.assert:
-    that:
-      - mariadb_orchestrator_password | default('') | length > 0
-    fail_msg: >-
-      mariadb_orchestrator_password esta vacia. Es el usuario con el que
-      orchestrator habla a los dos MariaDB, y lleva SUPER: va cifrada con
-      ansible-vault en group_vars.
-    success_msg: mariadb_orchestrator_password esta presente.
 
 - name: Directorio de configuracion
   ansible.builtin.file:
