@@ -85,4 +85,19 @@ repos:
                 /^[ \t]*(- )?roles:[ \t]*$/{print FILENAME":" FNR ": roles: en bloque: usa roles: [a, b] en una linea, la unica forma que este hook sabe leer"; bad=1}
                 # roles: [a, b] en una linea: separa por comas y exige rasty94.dex.<rol> elemento a elemento
                 /roles:[ \t]*\[/{line=$0; s=index(line,"["); e=index(line,"]"); inside=substr(line,s+1,e-s-1); n=split(inside,arr,","); for(i=1;i<=n;i++){gsub(/^[ \t]+|[ \t]+$/,"",arr[i]); if (arr[i] !~ /^rasty94\.dex\.[a-z0-9_-]+$/){print FILENAME":" FNR ": rol que no es rasty94.dex.<rol>: " arr[i]; bad=1}}}
-                END{exit bad}'
+                # funcion: el valor de name: (sin comillas ni comentario) debe ser rasty94.dex.<rol>
+                function chkrol(v){ gsub(/"/,"",v); sub(/[ \t]+#.*$/,"",v); gsub(/^[ \t]+|[ \t]+$/,"",v); if (v !~ /^rasty94\.dex\.[a-z0-9_-]+$/){print FILENAME":"FNR": import_role/include_role: name debe ser rasty94.dex.<rol>, no: "v; bad=1} }
+                # funcion: cierra un bloque import_role/include_role abierto; si no llego name: dentro, es error
+                function cierra(){ if (inrole && !named){print kfile":"kline": import_role/include_role sin name: en su bloque"; bad=1}; inrole=0 }
+                # un fichero nuevo cierra el bloque que quedara abierto en el anterior
+                FNR==1 && NR>1{cierra()}
+                # dentro de un bloque import_role/include_role: lineas con mas sangria que la clave; su name: se valida; una linea de sangria igual o menor cierra el bloque
+                inrole && /^[ \t]*$/{next}
+                inrole{match($0,/[^ \t]/); if (RSTART > kcol){if ($0 ~ /^[ \t]*name:/){v=$0; sub(/^[ \t]*name:[ \t]*/,"",v); chkrol(v); named=1} next} cierra()}
+                # import_role/include_role en bloque (con o sin ansible.builtin.): la clave acaba en dos puntos; su sangria marca donde acaba el bloque
+                /^[ \t]*(- )?(ansible\.builtin\.)?(import|include)_role:[ \t]*(#.*)?$/{match($0,/[^ \t-]/); kcol=RSTART; kline=FNR; kfile=FILENAME; inrole=1; named=0; next}
+                # import_role/include_role en linea: import_role: {name: X}; se trocea el contenido de las llaves por comas y se valida cada name:
+                /(import|include)_role:[ \t]*\{/{s=index($0,"{"); e=index($0,"}"); n=split(substr($0,s+1,e-s-1),arr,","); ok=0; for(i=1;i<=n;i++){if (arr[i] ~ /^[ \t]*name:/){v=arr[i]; sub(/^[ \t]*name:[ \t]*/,"",v); chkrol(v); ok=1}} if(!ok){print FILENAME":"FNR": import_role/include_role en linea sin name:"; bad=1}}
+                # import_role/include_role con valor suelto (import_role: X o name=X): este hook no lo lee, se rechaza en vez de dejarlo pasar
+                /(import|include)_role:[ \t]*[^ \t{#]/{print FILENAME":"FNR": import_role/include_role con forma no reconocida: usa bloque con name: o {name: ...}"; bad=1}
+                END{cierra(); exit bad}'

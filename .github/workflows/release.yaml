@@ -61,6 +61,11 @@ jobs:
           ansible-galaxy collection install build/rasty94-dex-*.tar.gz -p inst/
           ansible-playbook rasty94.dex.site \
             -i ansible/inventories/ejemplo/hosts.yml --syntax-check
+      - name: Notas de la release desde CHANGELOG.md
+        # Sin esto la release sale sin cuerpo. La seccion de la version debe existir
+        # y no estar vacia; si no, el script falla y la release no se publica.
+        run: .github/scripts/changelog-section.sh "${GITHUB_REF_NAME#fork-v}" CHANGELOG.md > notes.md
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
+          body_path: notes.md
           files: build/rasty94-dex-*.tar.gz
