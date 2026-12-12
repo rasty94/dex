@@ -1420,6 +1420,35 @@ Lo que destapó:
 - **El traslado de la tabla de rutas a `newRoutes` era el cambio más arriesgado**: se
   comprobó que cada una de las 32 rutas conserva exactamente su envoltorio
   (`write`, `form`, `destructive`, `requireAdmin`).
+
+### 38. 📦 Notas de release, argument_specs y la rama vieja (2026-12-12)
+
+- [x] **Las releases salen con notas.** `release.yaml` saca la sección de la versión de
+      `CHANGELOG.md` con `.github/scripts/changelog-section.sh` y la pasa como cuerpo;
+      si falta o está vacía, la release no se publica. La cabecera se compara como
+      prefijo literal, así que `2x4x0` no casa con `2.4.0`.
+- [x] **`meta/argument_specs.yml` en los ocho roles.** Ansible valida los tipos al
+      entrar en cada rol. Verificado con la validación real de `site.yml` (no una
+      reproducción) sobre los inventarios `ejemplo` y `local`: los ocho roles pasan, y
+      `mariadb_port=tres` falla con error de tipo.
+- [x] **El hook `fqcn-en-playbooks` revisa `import_role` e `include_role`**, en bloque
+      y en línea, y rechaza las formas que no sabe leer en vez de dejarlas pasar.
+- [x] **Rama `master-pre-upstream-sync` revisada y borrada en local.** De sus 87
+      commits, lo que falta en `master` queda en el TODO; la rama sigue en `origin` y
+      en la etiqueta `pre-upstream-sync-2026-09-02`.
+
+Lo que destapó:
+
+- **`type: str` en un argument_spec acepta cualquier cosa**: Ansible convierte una lista
+  o un diccionario a texto sin quejarse. Solo `int`, `bool`, `list` y `dict` rechazan
+  valores malos, así que los specs protegen sobre todo puertos, banderas y listas.
+- **Ejecutar `ansible-playbook` desde `ansible/` no carga el `ansible.cfg` del repo** y
+  resuelve `rasty94.dex` contra una copia vieja instalada en `~/.ansible` (2.2.0, sin
+  specs): la primera comprobación pasó sin validar nada. Hay que lanzarlo desde la
+  raíz.
+- **`fork-v2.3.0` nunca se publicó**: la entrada del CHANGELOG y la versión estaban,
+  pero no el tag; las referencias del inventario de ejemplo apuntaban a una imagen que
+  no existía.
 ---
 
 ## 🎁 Heredado del re-port, ya encendido

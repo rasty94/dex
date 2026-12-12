@@ -91,12 +91,6 @@
       `DEX_ENT_ENABLED` (apagado por defecto) usa `atlas`, que hace sondeo de
       versión, y MariaDB devuelve una cadena compuesta
       (`5.5.5-10.11.2-MariaDB`) que atlas no interpreta como MySQL.
-- [ ] **`meta/argument_specs.yml` por rol de la colección `rasty94.dex`.** Es la
-      documentación formal de cada variable y da validación en tiempo de
-      ejecución; hoy esa documentación vive en los comentarios de
-      `defaults/main.yml` de cada rol, que es donde quien edita la variable la
-      lee. Quedó fuera de la fase 5 a propósito: son ocho roles y decenas de
-      variables, y ninguna de ellas cambia por empaquetar.
 - [ ] **CI no renderiza el inventario de ejemplo de la colección, solo hace
       `--syntax-check`.** `--syntax-check` comprueba estructura, YAML y que
       cada rol y el playbook resuelvan por FQCN en la colección instalada; no
@@ -109,15 +103,11 @@
       rol, en vez de simularlos. Hace falta un entorno donde
       `docker_compose_v2` no arranque nada bajo `--check` antes de meter este
       render en un runner de GitHub Actions.
-- [ ] **El hook `fqcn-en-playbooks` de `pre-commit` no cubre `import_role` ni
-      `include_role` dentro de `tasks:`.** Solo entiende `roles: [a, b]` en
-      una línea; un `- role: x` bajo un `roles:` en bloque ya falla (la
-      forma en bloque entera está prohibida, no se llega a mirar la lista),
-      así que el hueco real son esos dos módulos. Otro hueco real: `roles: [`
-      con el `]` en la línea siguiente pasa en silencio (el awk solo mira el
-      contenido entre corchetes de la misma línea). Hoy no hace falta más:
-      `ansible/playbooks/site.yml` es el único playbook de la colección y no
-      usa ninguno de los dos.
+- [ ] **El hook `fqcn-en-playbooks` deja pasar `roles: [` con el `]` en la línea
+      siguiente** (el awk solo mira los corchetes de la misma línea), y un mapa en línea
+      `import_role: {` partido en varias líneas se rechaza como «sin name:» en vez de
+      comprobarse. Hoy no muerde: `site.yml` es el único playbook y no usa ninguna de
+      las dos formas.
 
 ### 4. 🔐 Autenticación Avanzada (Beyond TOTP)
 
@@ -214,7 +204,17 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 - [ ] Decidir si se purga la historia pública de `Ejemplos/test-commvault.sh` (el JWT caducado con nombre y email de un usuario real sigue en 2 commits aunque ya no esté en el árbol) o se acepta el riesgo; por verificar si ese token afecta a datos personales de terceros (security-status.md:99)
 - [ ] Verificar si `ansible/inventories/local/group_vars/all.yml:5` y `:20-23` (contraseñas `converge*sinsimbolo`, versionadas en repo público) solo sirven al laboratorio local; si es así, documentarlo en el propio fichero, si no, pasarlas a vault
 - [ ] Candidato para upstream (código suyo, idéntico al de `upstream/master`): `getPagination` en `connector/github/github.go` sigue la URL `next` de la cabecera `Link` sin comprobar el host, y el cliente OAuth2 (`oauth2Config.Client`) añade el token del usuario a cualquier host. Confirmado el 2026-12-12, pero de riesgo bajo: la cabecera la manda la API de GitHub configurada, por TLS, y quien controla esa respuesta ya tiene el token. Endurecimiento: seguir solo URLs con el mismo esquema y host que `apiURL`
-- [ ] Comprobar si la rama local `master-pre-upstream-sync` (c76e8357; 87 commits que no están en `master` ni son ancestro de `fork-v2.0.0`) tiene algo que el re-port no cubra antes de borrarla; por verificar
+- [ ] **Lo que el re-port no trajo de `master-pre-upstream-sync`** (revisado el
+      2026-12-12; el resto está en `master`, movido o rehecho). Todo sale de `16e34b46`
+      salvo lo indicado; la rama sigue en `origin` y en la etiqueta
+      `pre-upstream-sync-2026-09-02`:
+      - el botón para ver u ocultar la contraseña en `web/templates/password.html`;
+      - la IP del cliente en el log de login fallido (`server/authflow/password.go`,
+        hoy solo registra `user`);
+      - gosec: DONE.md lo da por hecho en Actions, pero no hay paso de gosec y
+        `.golangci.yaml` lo tiene comentado;
+      - el análisis de SonarCloud en CI (`697854c1`, `021292b2`): queda
+        `sonar-project.properties` sin nadie que lo use. Decidir si se quiere.
 - [ ] Leer `CLAUDE.md` (Reglas del repo: nada a `dexidp/dex` sin decisión del usuario, parche portado a su árbol y tests en worktree sobre `upstream/master`) y `CONTRIBUTING.md:115-124` (DCO, `git commit -s`) antes de enviar cualquier cosa a upstream
 
 ### Prioridad baja
