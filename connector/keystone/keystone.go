@@ -223,7 +223,7 @@ func (c *Config) Open(id string, logger *slog.Logger) (connector.Connector, erro
 		AdminUsername: c.AdminUsername,
 		AdminPassword: c.AdminPassword,
 		Logger:        logger.With(slog.Group("connector", "type", "keystone", "id", id)),
-		client:        http.DefaultClient,
+		client:        &http.Client{Timeout: 30 * time.Second}, // a silent Keystone must not hang logins or refreshes
 		UserIDKey:     c.UserIDKey,
 		tokenCache:    tokenCache,
 		groupMap:      c.GroupMapping,
