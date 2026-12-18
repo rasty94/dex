@@ -4,7 +4,7 @@
 > trabajo vivo. La numeración de secciones es la histórica del TODO original, así
 > que las referencias antiguas siguen resolviendo.
 >
-> Última actualización: 2026-12-12
+> Última actualización: 2026-12-18
 
 ---
 
@@ -524,6 +524,30 @@ cambiar las SAN, con `changed=0` en la segunda pasada.
 host comparten pila de red y el resultado no diría nada. Está en la lista ejecutable de
 [despliegue-ansible.md](documentacion/despliegue-ansible.md), con los del failover de
 sentinel.
+
+### 26. 🔑 SSO de Keystone desde el panel, y el timeout del conector
+
+- [x] **`keystoneSSO`** (`server/authflow/keystonesso.go`): un panel que ya tiene el
+      token de Keystone lo envía a `POST /sso/keystone` y las aplicaciones OIDC entran sin
+      formulario. Es el puente del fork de Oasix, portado al layout de `authflow`. Sale por
+      `finalizeLogin`, así que MFA y consentimiento siguen aplicando; `prompt=login` no lo
+      usa. Documentado en [keystone_connector.md](documentacion/keystone_connector.md), §3b.
+- [x] **Timeout de 30 s en el cliente HTTP del conector**, traído de la rama
+      `fix/keystone-http-timeout`. Con `http.DefaultClient`, un Keystone que no respondía
+      colgaba el login sin límite; con el SSO, además, cada `/auth` con cookie.
+
+Lo que destapó probarlo en vivo contra `Ejemplos/keystone` (dex local, `cacheTTL: 1m`):
+
+- **`TokenIdentity` escribía el token entero en el log cuando Keystone lo rechazaba**
+  (`subject_token=gAAAA…`). Un rechazo no siempre es un token muerto (un 5xx o un error de
+  política caen en el mismo sitio), y con el SSO ese camino se recorre con cada cookie
+  caducada. Ya no se registra, y un test lo vigila. El fork de Oasix lo había arreglado
+  por su cuenta (`9c11d75a`).
+- **Con la caché, un token revocado sigue entrando hasta que caduca su entrada.** Lo
+  comprobé: revocado en Keystone, siguió dando `code` durante el minuto de caché; después
+  dex enseña el formulario y borra la cookie. Ya estaba documentado como límite.
+- **El admin sin scope no puede revocar tokens ajenos** en las políticas de 2026.2: la
+  revocación se probó con el propio token del usuario.
 
 ---
 

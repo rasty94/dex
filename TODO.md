@@ -8,7 +8,7 @@
 > sesiones e identidades, MFA nativo— está decidido y encendido; también en
 > [DONE.md](DONE.md).
 >
-> Última actualización: 2026-12-12
+> Última actualización: 2026-12-18
 > Imagen Docker: `ghcr.io/rasty94/dex:latest`
 > Repositorio: <https://github.com/rasty94/dex>
 
@@ -230,5 +230,5 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 - [ ] (IaC) **MEDIO** `examples/k8s/dex.yaml:146` (KSV-0046 CRITICAL) — `ClusterRole` con `resources: ["*"]` y `verbs: ["*"]` sobre `dex.coreos.com`. Limitado a su API group, pero es un ejemplo que se copia. Arreglo: listar recursos y verbos concretos. _(movido desde vyos-build, 2026-12-05: el hallazgo es de este repo)_
 
 ## SSO Keystone desde el panel (2026-12-18)
-- [ ] Probar `keystoneSSO` en vivo con `Ejemplos/keystone` (Docker estaba parado): POST desde el panel, `/auth` sin formulario, token revocado → formulario. Tests unitarios en `server/authflow/keystonesso_test.go`.
 - [ ] Decidir si se portan los claims del fork de Oasix (`roles`, `domain_id`, `domain_name`, `upn`, `openstack_token`); Commvault puede depender de ellos.
+- [ ] Candidato para upstream: el timeout del cliente HTTP de Keystone (`http.DefaultClient` sin plazo) también falta en `dexidp/dex`; ya está en el `master` del fork. La rama `fix/keystone-http-timeout` se puede borrar cuando se decida.
