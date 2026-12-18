@@ -273,7 +273,7 @@ func (p *conn) Login(ctx context.Context, scopes connector.Scopes, username, pas
 			return identity, false, nil
 		}
 
-		p.Logger.Error("keystone: token validation failed", "status", resp.Status, "subject_token", username, "body", string(bodyBytes))
+		p.Logger.Error("keystone: token validation failed", "status", resp.Status, "username", username, "body", string(bodyBytes))
 		return identity, false, fmt.Errorf("keystone login: error %v, body: %s", resp.StatusCode, string(bodyBytes))
 	}
 	if resp.StatusCode != 201 {
@@ -379,7 +379,7 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 
 	if resp.StatusCode/100 != 2 {
 		bodyBytes, _ := io.ReadAll(resp.Body)
-		p.Logger.Error("keystone: token validation failed", "status", resp.Status, "subject_token", subjectToken, "body", string(bodyBytes))
+		p.Logger.Error("keystone: token validation failed", "status", resp.Status, "body", string(bodyBytes))
 		return identity, fmt.Errorf("keystone: token validation failed: %v, body: %s", resp.Status, string(bodyBytes))
 	}
 

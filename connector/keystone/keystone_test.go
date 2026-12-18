@@ -1,6 +1,7 @@
 package keystone
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/dexidp/dex/connector"
@@ -359,9 +361,17 @@ func TestTokenIdentity_InvalidToken(t *testing.T) {
 		fmt.Fprintln(w, `{"error": {"message": "The token is invalid"}}`)
 	})
 
+	var logs bytes.Buffer
+	c.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+
 	_, err := c.TokenIdentity(context.Background(), "", "bad-token")
 	if err == nil {
 		t.Fatal("expected error for invalid token, got nil")
+	}
+	// A rejection is not always a dead token (a 5xx or a policy error also
+	// lands here), so the token itself must never reach the logs.
+	if strings.Contains(logs.String(), "bad-token") {
+		t.Fatalf("subject token leaked into the logs: %s", logs.String())
 	}
 }
 
