@@ -96,6 +96,9 @@ type Config struct {
 	// Disabled by default.
 	MFATrust authflow.MFATrustConfig
 
+	// KeystoneSSO enables the panel-to-Dex Keystone SSO bridge. Nil disables it.
+	KeystoneSSO *authflow.KeystoneSSOConfig
+
 	GCFrequency time.Duration // Defaults to 5 minutes
 
 	// If specified, the server will use this function for determining time.

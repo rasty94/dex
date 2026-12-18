@@ -61,6 +61,69 @@ Keystone → 200 OK + datos del usuario
 Dex → ID Token JWT → Cliente
 ```
 
+### 3b. SSO desde un panel que ya tiene el token (`keystoneSSO`)
+
+Sirve para que un panel que ya tiene el token de Keystone del usuario abra
+aplicaciones que usan Dex sin pedirle las credenciales otra vez. Es el puente que el
+fork de Oasix hizo para abrir Commvault desde el panel SOAX, portado al layout de
+`server/authflow`.
+
+```text
+Panel ──POST {token, return_to}──▶ Dex /sso/keystone ──Set-Cookie + 303──▶ return_to
+App   ──OIDC normal──▶ Dex /auth ──cookie──▶ TokenIdentity ──▶ code ──▶ App
+```
+
+```yaml
+keystoneSSO:
+  connectorID: keystone                                # conector al que aplica
+  allowedOrigins: ["https://panel.example.com"]        # Origin exacto del panel
+  allowedRedirects: ["https://app.example.com/portal/"] # prefijos https; terminan en "/"
+```
+
+El panel tiene que hacer una navegación de primer nivel, no un `fetch`, para que la
+cookie quede en el navegador:
+
+```html
+<form method="post" action="https://dex.example.com/dex/sso/keystone" target="_blank">
+  <input type="hidden" name="token"     value="{X-Auth-Token del usuario}">
+  <input type="hidden" name="return_to" value="https://app.example.com/portal/">
+</form>
+```
+
+| Comprobación de `POST /sso/keystone` | Si falla |
+| --- | --- |
+| Bloque `keystoneSSO` configurado | `404` |
+| Método `POST` | `405` |
+| `Origin` en `allowedOrigins` (evita login CSRF) | `403` |
+| `return_to` https, mismo host y con la ruta de un valor de `allowedRedirects` como prefijo (evita redirección abierta) | `400` |
+| Keystone acepta el token | `401`, sin cookie |
+
+Si todo va bien, el token se guarda en la cookie `dex_keystone_sso` (`HttpOnly`,
+`SameSite=Lax`, `Secure` si el issuer es https y solo para `{issuer}/auth`), que es
+una cookie de sesión del navegador. A partir de ahí:
+
+- En `/auth`, si la petición trae la cookie, Dex va directo al conector configurado y
+  no enseña el selector. Si el cliente pide otro conector con `connector_id`, se
+  respeta lo que pide.
+- En `/auth/{connectorID}`, Dex vuelve a validar el token y completa el login sin el
+  formulario. La salida es la misma que la del login con contraseña, así que si hay
+  autenticadores MFA o pantalla de consentimiento, se aplican igual. Para que no se
+  vea «Grant Access», hay que poner `oauth2.skipApprovalScreen: true`.
+- Si Keystone rechaza el token, Dex borra la cookie y enseña el formulario de siempre.
+- Con `prompt=login` no se usa el atajo: el cliente ha pedido una reautenticación de
+  verdad.
+- No se crea sesión de Dex. Quien manda es Keystone.
+
+**Límites:**
+
+- El token va en claro dentro de la cookie. Lo protegen `HttpOnly`, `Secure` y el
+  `Path`.
+- Con `cacheTTL`, `TokenIdentity` sirve la identidad desde la caché. Un token revocado
+  en Keystone sigue abriendo sesión hasta que caduca su entrada de caché, como ya pasa
+  con el token exchange.
+- Los claims son los del login normal de este fork. Los extra del fork de Oasix
+  (`roles`, `domain_id`, `domain_name`, `upn` y `openstack_token`) no se han portado.
+
 ### 4. Refresco de Token (Refresh)
 
 ```

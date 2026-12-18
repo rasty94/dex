@@ -182,6 +182,10 @@ func (h *Handler) handleConnectorLogin(w http.ResponseWriter, r *http.Request) {
 			}
 			http.Redirect(w, r, callbackURL, http.StatusFound)
 		case connector.PasswordConnector:
+			// prompt=login asks for real re-authentication, which the SSO cookie is not.
+			if !prompt.Login() && h.tryKeystoneSSO(w, r, *authReq) {
+				return
+			}
 			loginURL := url.URL{
 				Path: h.IssuerURL.AbsPath("/auth", connID, "login"),
 			}

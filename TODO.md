@@ -228,3 +228,7 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 ## Hallazgo movido desde vyos-build (2026-12-05)
 
 - [ ] (IaC) **MEDIO** `examples/k8s/dex.yaml:146` (KSV-0046 CRITICAL) — `ClusterRole` con `resources: ["*"]` y `verbs: ["*"]` sobre `dex.coreos.com`. Limitado a su API group, pero es un ejemplo que se copia. Arreglo: listar recursos y verbos concretos. _(movido desde vyos-build, 2026-12-05: el hallazgo es de este repo)_
+
+## SSO Keystone desde el panel (2026-12-18)
+- [ ] Probar `keystoneSSO` en vivo con `Ejemplos/keystone` (Docker estaba parado): POST desde el panel, `/auth` sin formulario, token revocado → formulario. Tests unitarios en `server/authflow/keystonesso_test.go`.
+- [ ] Decidir si se portan los claims del fork de Oasix (`roles`, `domain_id`, `domain_name`, `upn`, `openstack_token`); Commvault puede depender de ellos.

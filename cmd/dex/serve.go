@@ -471,6 +471,10 @@ func runServe(options serveOptions) error {
 		}
 		logger.Info("config mfa rate limit", "attempts", serverConfig.MFARateLimit.Attempts, "window", serverConfig.MFARateLimit.Window)
 	}
+	if c.KeystoneSSO != nil {
+		serverConfig.KeystoneSSO = c.KeystoneSSO
+		logger.Info("config keystone sso", "connector_id", c.KeystoneSSO.ConnectorID, "allowed_origins", c.KeystoneSSO.AllowedOrigins)
+	}
 	if c.MFATrust.Enabled {
 		// The cookie carries a live provider token, so refuse to start rather
 		// than write one in the clear.

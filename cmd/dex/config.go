@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/dexidp/dex/pkg/featureflags"
 	dexvalkey "github.com/dexidp/dex/pkg/valkey"
 	"github.com/dexidp/dex/server"
+	"github.com/dexidp/dex/server/authflow"
 	"github.com/dexidp/dex/server/connectors"
 	"github.com/dexidp/dex/server/oauth2"
 	"github.com/dexidp/dex/server/signer"
@@ -67,6 +69,9 @@ type Config struct {
 
 	// MFATrust offers "remember this device" on the second-factor step.
 	MFATrust MFATrust `json:"mfaTrust"`
+
+	// KeystoneSSO lets a trusted panel log users in with their Keystone token.
+	KeystoneSSO *authflow.KeystoneSSOConfig `json:"keystoneSSO"`
 
 	// Signer configuration controls signing of JWT tokens issued by Dex.
 	Signer Signer `json:"signer"`
@@ -129,6 +134,9 @@ func (c Config) Validate() error {
 		{c.GRPC.TLSMinVersion != "" && c.GRPC.TLSMinVersion != "1.2" && c.GRPC.TLSMinVersion != "1.3", "supported TLS versions are: 1.2, 1.3"},
 		{c.GRPC.TLSMaxVersion != "" && c.GRPC.TLSMaxVersion != "1.2" && c.GRPC.TLSMaxVersion != "1.3", "supported TLS versions are: 1.2, 1.3"},
 		{c.GRPC.TLSMaxVersion != "" && c.GRPC.TLSMinVersion != "" && c.GRPC.TLSMinVersion > c.GRPC.TLSMaxVersion, "TLSMinVersion greater than TLSMaxVersion"},
+		{c.KeystoneSSO != nil && c.KeystoneSSO.ConnectorID == "", "keystoneSSO: connectorID is required"},
+		{c.KeystoneSSO != nil && (len(c.KeystoneSSO.AllowedOrigins) == 0 || slices.ContainsFunc(c.KeystoneSSO.AllowedOrigins, badSSOOrigin)), "keystoneSSO: allowedOrigins is required and its entries must be origins such as https://panel.example.com"},
+		{c.KeystoneSSO != nil && (len(c.KeystoneSSO.AllowedRedirects) == 0 || slices.ContainsFunc(c.KeystoneSSO.AllowedRedirects, badSSORedirect)), "keystoneSSO: allowedRedirects is required and its entries must be https URLs with a host and a path ending in \"/\""},
 	}
 
 	var checkErrors []string
@@ -333,6 +341,20 @@ type TokenExchange struct {
 
 func (t TokenExchange) idJAGEnabled() bool {
 	return slices.Contains(t.TokenTypes, oauth2.TokenTypeIDJAG)
+}
+
+// badSSOOrigin rejects anything but a bare scheme://host[:port] origin; the
+// browser sends Origin in exactly that form, so anything else never matches.
+func badSSOOrigin(o string) bool {
+	u, err := url.Parse(o)
+	return err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.String() != u.Scheme+"://"+u.Host
+}
+
+// badSSORedirect requires an https prefix with a host and a path ending in
+// "/", so https://host/app does not also admit https://host/appevil.
+func badSSORedirect(r string) bool {
+	u, err := url.Parse(r)
+	return err != nil || u.Scheme != "https" || u.Host == "" || !strings.HasSuffix(u.Path, "/") || u.RawQuery != "" || u.Fragment != ""
 }
 
 // MFATrust offers "remember this device" on the second-factor step, for

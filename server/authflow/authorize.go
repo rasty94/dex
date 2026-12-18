@@ -103,6 +103,12 @@ func (h *Handler) handleAuthorization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if id, ok := h.keystoneSSOConnector(r, connectors); ok {
+		connURL.Path = h.IssuerURL.AbsPath("/auth", url.PathEscape(id))
+		http.Redirect(w, r, connURL.String(), http.StatusFound)
+		return
+	}
+
 	if len(connectors) == 1 && !h.AlwaysShowLogin {
 		connURL.Path = h.IssuerURL.AbsPath("/auth", url.PathEscape(connectors[0].ID))
 		http.Redirect(w, r, connURL.String(), http.StatusFound)

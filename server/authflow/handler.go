@@ -57,6 +57,10 @@ type Handler struct {
 	// MFATrust configures "remember this device" on the second-factor step. See
 	// mfatrust.go for the trust model.
 	MFATrust MFATrustConfig
+
+	// KeystoneSSO enables the panel-to-Dex SSO bridge (see keystonesso.go). Nil
+	// disables it.
+	KeystoneSSO *KeystoneSSOConfig
 }
 
 // Mount registers the login routes. The /auth endpoint is both the entry
@@ -66,6 +70,7 @@ func (h *Handler) Mount(m router.Mux) {
 	m.HandleFunc("/auth", h.handleAuthorization)
 	m.HandleFunc("/auth/{connector}", h.handleConnectorLogin)
 	m.HandleFunc("/auth/{connector}/login", h.handlePasswordLogin)
+	m.HandleFunc("/sso/keystone", h.handleKeystoneSSO)
 	// The bare /callback serves OAuth/OIDC redirects, where X-Remote-* never
 	// belongs, so strip it: a client must not spoof the authproxy connector here.
 	// The /callback/{connector} route is authproxy's own and passes them through.

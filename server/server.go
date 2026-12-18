@@ -386,6 +386,7 @@ func (s *Server) mount(routes router.Mux, c Config, rc resolvedConfig) {
 			SkipApproval:           c.SkipApprovalScreen,
 			LoginLimiter:           loginLimiter,
 			MFATrust:               c.MFATrust,
+			KeystoneSSO:            c.KeystoneSSO,
 		},
 		&mfa.Handler{
 			Storage:         s.storage,
