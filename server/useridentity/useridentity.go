@@ -40,7 +40,7 @@ func RecordLogin(ctx context.Context, s storage.Storage, logger *slog.Logger, no
 		ui := storage.UserIdentity{
 			UserID:      identity.UserID,
 			ConnectorID: connectorID,
-			Claims:      tokens.ClaimsFromIdentity(identity),
+			Claims:      tokens.PersistentClaims(tokens.ClaimsFromIdentity(identity)),
 			Consents:    make(map[string][]string),
 			CreatedAt:   t,
 			LastLogin:   t,
@@ -61,7 +61,7 @@ func RecordLogin(ctx context.Context, s storage.Storage, logger *slog.Logger, no
 	}
 
 	if err := s.UpdateUserIdentity(ctx, identity.UserID, connectorID, func(old storage.UserIdentity) (storage.UserIdentity, error) {
-		old.Claims = tokens.ClaimsFromIdentity(identity)
+		old.Claims = tokens.PersistentClaims(tokens.ClaimsFromIdentity(identity))
 		old.LastLogin = now()
 		return old, nil
 	}); err != nil {
