@@ -1073,3 +1073,47 @@ func TestRefreshLockedAccountDenied(t *testing.T) {
 	rr = doRefreshGrant(t, s, first, 0)
 	require.Equal(t, http.StatusOK, rr.Code, "unlocked account refresh failed: %s", rr.Body.String())
 }
+
+// echoRefreshConnector refreshes to the identity it is given, like a connector
+// that only re-checks the user, so the refreshed claims are the stored ones.
+type echoRefreshConnector struct{ failingRefreshConnector }
+
+func (echoRefreshConnector) Refresh(_ context.Context, _ connector.Scopes, ident connector.Identity) (connector.Identity, error) {
+	return ident, nil
+}
+
+// The Keystone token reaches an opted-in client at login only: it is not stored
+// with the refresh token, so a refreshed ID token does not carry it, while the
+// other extra claims survive.
+func TestRefreshDropsOpenStackToken(t *testing.T) {
+	httpServer, s := newTestServer(t, func(c *Config) {
+		c.KeystoneClaims = &tokens.KeystoneClaimsConfig{
+			ConnectorID: "test",
+			Clients:     map[string]tokens.KeystoneClientClaims{"test": {OpenStackToken: true}},
+		}
+	})
+	defer httpServer.Close()
+	mockRefreshTokenTestStorage(t, s.storage, false)
+	s.connectors.Set("test", connectors.Connector{Connector: echoRefreshConnector{}})
+
+	client, err := s.storage.GetClient(t.Context(), "test")
+	require.NoError(t, err)
+	ts, err := s.issuer.Issue(t.Context(), tokens.Authorization{
+		Client:      client,
+		Claims:      storage.Claims{UserID: "1", Extra: map[string]any{tokens.ClaimOpenStackToken: "ks", "domain_id": "d1"}},
+		Scopes:      []string{"openid", "offline_access"},
+		ConnectorID: "test",
+	}, "", true)
+	require.NoError(t, err)
+	require.Equal(t, "ks", decodeJWTClaims(t, ts.IDToken)[tokens.ClaimOpenStackToken], "issued at login")
+
+	rr := doRefreshGrant(t, s, ts.RefreshToken, 0)
+	require.Equal(t, http.StatusOK, rr.Code, "body: %s", rr.Body.String())
+	var resp struct {
+		IDToken string `json:"id_token"`
+	}
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	claims := decodeJWTClaims(t, resp.IDToken)
+	require.NotContains(t, claims, tokens.ClaimOpenStackToken)
+	require.Equal(t, "d1", claims["domain_id"])
+}

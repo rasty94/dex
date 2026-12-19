@@ -4,7 +4,7 @@
 > trabajo vivo. La numeración de secciones es la histórica del TODO original, así
 > que las referencias antiguas siguen resolviendo.
 >
-> Última actualización: 2026-12-18
+> Última actualización: 2026-12-19
 
 ---
 
@@ -525,7 +525,7 @@ host comparten pila de red y el resultado no diría nada. Está en la lista ejec
 [despliegue-ansible.md](documentacion/despliegue-ansible.md), con los del failover de
 sentinel.
 
-### 26. 🔑 SSO de Keystone desde el panel, y el timeout del conector
+### 39. 🔑 SSO de Keystone desde el panel, y el timeout del conector
 
 - [x] **`keystoneSSO`** (`server/authflow/keystonesso.go`): un panel que ya tiene el
       token de Keystone lo envía a `POST /sso/keystone` y las aplicaciones OIDC entran sin
@@ -547,6 +547,29 @@ Lo que destapó probarlo en vivo contra `Ejemplos/keystone` (dex local, `cacheTT
   dex enseña el formulario y borra la cookie. Ya estaba documentado como límite.
 - **El admin sin scope no puede revocar tokens ajenos** en las políticas de 2026.2: la
   revocación se probó con el propio token del usuario.
+
+
+### 40. 🏷️ Claims de Keystone configurables por cliente
+
+- [x] **`keystoneClaims`**: `keystone_user_id`, `domain_id`, `domain_name` y `roles` para
+      los clientes del conector; `upn`, `email` con el UPN y `openstack_token` solo para
+      los que lo pidan. Los datos viajan en un campo genérico `Extra` de los claims
+      guardados (columna `claims_extra` en SQL, ent, etcd y kubernetes), y qué recibe
+      cada cliente se decide al firmar. Diseño y plan en
+      [documentacion/specs/2026-12-19-claims-keystone.md](documentacion/specs/2026-12-19-claims-keystone.md);
+      uso en [keystone_connector.md](documentacion/keystone_connector.md), §3c.
+
+Lo que destapó probarlo en vivo contra `Ejemplos/keystone`:
+
+- **Con `fetchRoles`, el login no ha llevado nunca roles en `groups`; el refresh sí.**
+  `Login` pedía los roles con el token del usuario, Keystone respondía 403 y el error se
+  descartaba sin avisar. Los claims nuevos piden los roles con el token del usuario de
+  servicio y salen bien. El arreglo de `groups` queda en `TODO.md`.
+- **El token de Keystone no llega a disco salvo en las filas de vida corta.** Comprobado
+  en el sqlite tras un login, un refresh y un SSO: ni `refresh_token` ni
+  `user_identity` lo contienen.
+- **Al cerrar la sección del SSO se le dio el número 26, que ya era el del panel.** Ahora
+  es la 39.
 
 ---
 
