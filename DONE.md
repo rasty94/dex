@@ -570,6 +570,13 @@ Lo que destapó probarlo en vivo contra `Ejemplos/keystone`:
   `user_identity` lo contienen.
 - **Al cerrar la sección del SSO se le dio el número 26, que ya era el del panel.** Ahora
   es la 39.
+- **La revisión final encontró el token de Keystone guardado en la caché de
+  identidades.** `TokenIdentity` metía `openstack_token` en la identidad y la cacheaba
+  entera, también en Valkey, que puede compartirse con otros servicios: un token
+  reutilizable en claro, aunque `keystoneClaims` no estuviera configurado. Ahora la
+  caché guarda la identidad sin el token y se repone al leerla; probado en vivo con
+  `cacheTTL`. La misma revisión cerró que `Extra` pudiera colar claims no previstos
+  (`email` sin scope): solo se emiten los de Keystone.
 
 ---
 
