@@ -144,3 +144,31 @@ func TestRealKeystoneTokenIdentity(t *testing.T) {
 		t.Errorf("email = %q", id.Email)
 	}
 }
+
+// With fetchRoles, the roles reach groups at login too. The user's own token
+// is refused role assignments by the default policy, so a lookup made with it
+// fails silently and only the refresh, made with the admin token, had them.
+func TestRealKeystoneFetchRolesGroups(t *testing.T) {
+	c := openRealKeystone(t)
+	c.fetchRoles = true
+	ctx := context.Background()
+	want := []string{"admins", "developers", "member@demo"}
+
+	id, ok, err := c.Login(ctx, connector.Scopes{Groups: true}, "ana", "ana-pass")
+	if err != nil || !ok {
+		t.Fatalf("login: ok=%v err=%v", ok, err)
+	}
+	slices.Sort(id.Groups)
+	if !slices.Equal(id.Groups, want) {
+		t.Errorf("login groups = %v, want %v", id.Groups, want)
+	}
+
+	id, err = c.Refresh(ctx, connector.Scopes{Groups: true}, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(id.Groups)
+	if !slices.Equal(id.Groups, want) {
+		t.Errorf("refresh groups = %v, want %v", id.Groups, want)
+	}
+}

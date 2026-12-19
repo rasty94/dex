@@ -27,6 +27,12 @@
       argumentos; sus tests pasan sobre su árbol. DCO ✅, Snyk ✅, sin conflictos.
       Abierta el 2026-09-03, esperando revisión. Recordada el 2026-11-28: sigue sin
       conflictos sobre `2c8caf40` y sus tests pasan en el árbol fusionado.
+- [ ] **[dexidp/dex#5293](https://github.com/dexidp/dex/pull/5293) — timeout de 30 s en el
+      conector Keystone.** Usaba `http.DefaultClient`, sin plazo: un Keystone que acepta la
+      conexión y no contesta deja colgados login y refresh. Portado sobre su `master`,
+      DCO ✅, `go test ./connector/keystone/` pasa. Sus tests de integración no se han
+      podido correr como en su CI (otra imagen de Keystone): su CI es la prueba que
+      vale. Abierta el 2026-12-19.
 
 ---
 
@@ -228,7 +234,3 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 ## Hallazgo movido desde vyos-build (2026-12-05)
 
 - [ ] (IaC) **MEDIO** `examples/k8s/dex.yaml:146` (KSV-0046 CRITICAL) — `ClusterRole` con `resources: ["*"]` y `verbs: ["*"]` sobre `dex.coreos.com`. Limitado a su API group, pero es un ejemplo que se copia. Arreglo: listar recursos y verbos concretos. _(movido desde vyos-build, 2026-12-05: el hallazgo es de este repo)_
-
-## SSO Keystone desde el panel (2026-12-18)
-- [ ] **Con `fetchRoles`, los roles entran en `groups` en el refresh pero no en el login.** En `Login`, `getUserGroups` pide los roles con el token del usuario y Keystone responde 403 (las políticas de serie solo dejan listar `role_assignments` a un lector con scope de sistema); el error se descarta sin avisar. El claim `groups` cambia entre el login y el primer refresh. Visto en vivo el 2026-12-19. Arreglo probable: pedir los roles con el token de administración, como ya hace `keystoneClaims`.
-- [ ] Candidato para upstream: el timeout del cliente HTTP de Keystone (`http.DefaultClient` sin plazo) también falta en `dexidp/dex`; ya está en el `master` del fork. La rama `fix/keystone-http-timeout` se puede borrar cuando se decida.

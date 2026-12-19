@@ -324,6 +324,9 @@ func (p *conn) Login(ctx context.Context, scopes connector.Scopes, username, pas
 	}
 
 	identity.Extra = p.extraClaims(ctx, tokenResp.Token.User, token)
+	if scopes.Groups {
+		identity.Groups = withRoles(identity.Groups, identity.Extra)
+	}
 
 	if out, ok := ctx.Value(IssuedTokenContextKey).(*string); ok && out != nil {
 		*out = token
@@ -411,10 +414,7 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 		identity.Email = user.User.Email
 		identity.EmailVerified = true
 	}
-	groups, err := p.getUserGroups(ctx, userID, adminToken)
-	if err == nil {
-		identity.Groups = groups
-	}
+	groups, groupsErr := p.getUserGroups(ctx, userID, adminToken)
 
 	if p.UserIDKey == "email" && identity.Email != "" {
 		identity.UserID = uuid.NewSHA1(uuid.NameSpaceURL, []byte(identity.Email)).String()
@@ -423,6 +423,9 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 	}
 
 	identity.Extra = p.extraClaims(ctx, tr.Token.User, "")
+	if groupsErr == nil {
+		identity.Groups = withRoles(groups, identity.Extra)
+	}
 
 	// The cache may be shared with other services (Valkey), so it never holds
 	// the reusable token; it is added back on the way out and on every hit.
@@ -470,6 +473,9 @@ func (p *conn) Refresh(
 		identity.Groups = groups
 	}
 	identity.Extra = p.refreshExtraClaims(ctx, identity.Extra, userID, token)
+	if scopes.Groups {
+		identity.Groups = withRoles(identity.Groups, identity.Extra)
+	}
 	return identity, nil
 }
 
@@ -532,6 +538,9 @@ func (p *conn) refreshExtraClaims(ctx context.Context, old map[string]any, userI
 	extra[claimKeystoneUserID] = userID
 	if p.fetchRoles {
 		p.setRoles(ctx, extra, userID, adminToken)
+	} else {
+		// fetchRoles was turned off since the login: stop carrying the roles.
+		delete(extra, claimRoles)
 	}
 	return extra
 }
@@ -745,15 +754,25 @@ func (p *conn) getUserGroups(ctx context.Context, userID string, token string) (
 		}
 		groups[i] = gName
 	}
+	return groups, nil
+}
 
-	if p.fetchRoles {
-		roles, err := p.getUserRoles(ctx, userID, token)
-		if err == nil {
-			groups = append(groups, roles...)
+// withRoles appends the roles claim to groups, as fetchRoles promises. The
+// roles come from extraClaims, which lists them with the admin token: the
+// user's own token is refused role assignments by Keystone's default policy.
+// A claim carried over from storage decodes as []any.
+func withRoles(groups []string, extra map[string]any) []string {
+	switch roles := extra[claimRoles].(type) {
+	case []string:
+		return append(groups, roles...)
+	case []any:
+		for _, r := range roles {
+			if s, ok := r.(string); ok {
+				groups = append(groups, s)
+			}
 		}
 	}
-
-	return groups, nil
+	return groups
 }
 
 type roleAssignment struct {

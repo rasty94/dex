@@ -564,7 +564,10 @@ Lo que destapó probarlo en vivo contra `Ejemplos/keystone`:
 - **Con `fetchRoles`, el login no ha llevado nunca roles en `groups`; el refresh sí.**
   `Login` pedía los roles con el token del usuario, Keystone respondía 403 y el error se
   descartaba sin avisar. Los claims nuevos piden los roles con el token del usuario de
-  servicio y salen bien. El arreglo de `groups` queda en `TODO.md`.
+  servicio y salen bien. Arreglado: `groups` toma ahora los roles de esos claims, en
+  login, intercambio de token y refresh, y el refresh deja de arrastrar `roles` si se
+  apaga `fetchRoles`. `TestRealKeystoneFetchRolesGroups` lo comprueba contra el
+  Keystone del ejemplo; sin el arreglo, el login sale sin `member@demo`.
 - **El token de Keystone no llega a disco salvo en las filas de vida corta.** Comprobado
   en el sqlite tras un login, un refresh y un SSO: ni `refresh_token` ni
   `user_identity` lo contienen.

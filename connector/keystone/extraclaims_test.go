@@ -1,8 +1,10 @@
 package keystone
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"reflect"
 	"testing"
@@ -10,8 +12,9 @@ import (
 	"github.com/dexidp/dex/connector"
 )
 
-// extraClaimsServer answers every token request (user and admin) with a token
-// for user-42 in domain d1, plus the user, groups and role assignments.
+// extraClaimsServer answers every token request with a token for user-42 in
+// domain d1, plus the user, groups and role assignments. Like Keystone's
+// default policy, role assignments are only listed for the admin token.
 func extraClaimsServer(t *testing.T) *conn {
 	srv, mux := mockKeystoneServer(t)
 	tokenBody := tokenResponse{Token: token{User: userKeystone{
@@ -25,7 +28,12 @@ func extraClaimsServer(t *testing.T) *conn {
 		json.NewEncoder(w).Encode(tokenBody)
 	})
 	mux.HandleFunc("/v3/auth/tokens/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Subject-Token", "tok-abc")
+		body, _ := io.ReadAll(r.Body)
+		tok := "tok-abc"
+		if bytes.Contains(body, []byte("admin-pass")) {
+			tok = "admin-tok"
+		}
+		w.Header().Set("X-Subject-Token", tok)
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(tokenBody)
 	})
@@ -36,6 +44,10 @@ func extraClaimsServer(t *testing.T) *conn {
 		writeGroups(w, "developers")
 	})
 	mux.HandleFunc("/v3/role_assignments", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Auth-Token") != "admin-tok" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
 		w.Write([]byte(`{"role_assignments":[{"role":{"name":"member"},"scope":{"project":{"name":"demo"}}}]}`))
 	})
 	c := newTestConn(srv.URL)
@@ -72,6 +84,27 @@ func TestLogin_ExtraClaims(t *testing.T) {
 	}
 	// keystone_user_id stays the real id although userIDKey: email rewrote UserID.
 	checkExtra(t, ident.Extra, wantExtra("tok-abc"))
+}
+
+// With fetchRoles the roles reach groups on every path, not only on refresh:
+// login and token exchange hold a user token that cannot list role assignments.
+func TestGroupsIncludeRoles(t *testing.T) {
+	want := []string{"developers", "member@demo"}
+	c := extraClaimsServer(t)
+	ctx := context.Background()
+
+	ident, _, err := c.Login(ctx, connector.Scopes{Groups: true}, "jdoe", "pass")
+	if err != nil || !reflect.DeepEqual(ident.Groups, want) {
+		t.Errorf("login groups = %v (err %v), want %v", ident.Groups, err, want)
+	}
+	ident, err = c.TokenIdentity(ctx, "", "presented-token")
+	if err != nil || !reflect.DeepEqual(ident.Groups, want) {
+		t.Errorf("token exchange groups = %v (err %v), want %v", ident.Groups, err, want)
+	}
+	ident, err = c.Refresh(ctx, connector.Scopes{Groups: true}, connector.Identity{ConnectorData: []byte("user-42")})
+	if err != nil || !reflect.DeepEqual(ident.Groups, want) {
+		t.Errorf("refresh groups = %v (err %v), want %v", ident.Groups, err, want)
+	}
 }
 
 func TestTokenIdentity_ExtraClaims(t *testing.T) {
@@ -147,5 +180,25 @@ func TestTokenIdentity_CacheDoesNotStoreToken(t *testing.T) {
 	checkExtra(t, hit.Extra, wantExtra("presented-token"))
 	if _, ok := rc.stored["presented-token"].Extra[claimOpenStackToken]; ok {
 		t.Fatal("a cache hit wrote the token back into the cached entry")
+	}
+}
+
+func TestRefresh_DropsRolesWithoutFetchRoles(t *testing.T) {
+	c := extraClaimsServer(t)
+	c.fetchRoles = false
+	old := connector.Identity{ConnectorData: []byte("user-42"), Extra: map[string]any{"roles": []any{"admin@demo"}}}
+	ident, err := c.Refresh(context.Background(), connector.Scopes{Groups: true}, old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ident.Extra["roles"]; ok || !reflect.DeepEqual(ident.Groups, []string{"developers"}) {
+		t.Fatalf("roles kept after fetchRoles was turned off: extra=%v groups=%v", ident.Extra, ident.Groups)
+	}
+}
+
+func TestWithRolesStoredClaim(t *testing.T) {
+	got := withRoles([]string{"g"}, map[string]any{"roles": []any{"member@demo"}})
+	if !reflect.DeepEqual(got, []string{"g", "member@demo"}) {
+		t.Fatalf("withRoles = %v", got)
 	}
 }
