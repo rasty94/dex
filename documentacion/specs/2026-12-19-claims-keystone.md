@@ -74,13 +74,14 @@ Rellena `Extra` en `Login`, `TokenIdentity` y `Refresh`:
 | --- | --- |
 | `keystone_user_id` | `token.user.id` (el id real, aunque `userIDKey` sea `email` o `username`) |
 | `domain_id`, `domain_name` | `token.user.domain` |
-| `roles` | `getUserRoles` (`role_assignments`), con el formato que ya usa `fetchRoles`: `rol@proyecto` |
+| `roles` | `getUserRoles` (`role_assignments`), solo con `fetchRoles: true`; formato `rol@proyecto` |
 | `openstack_token` | El token del usuario: en `Login` el que acaba de emitir Keystone, en `TokenIdentity` el que se presenta. `Refresh` no lo pone |
 
-Los roles solo se piden a Keystone si el bloque `keystoneClaims` está configurado para
-ese conector, para no añadir una llamada a cada login de quien no lo usa. El conector
-lo sabe por una opción que le pasa `cmd/dex` al abrirlo. Un fallo al leer los roles no
-tumba el login: se registra y el claim queda vacío, igual que hace hoy `fetchRoles`.
+Los roles solo se piden a Keystone con la opción `fetchRoles: true` del conector, que ya
+existe y ya hace esa llamada (hoy añade los roles a `groups`; eso no cambia). Así no se
+añade una llamada a cada login de quien no los usa, ni hace falta que `cmd/dex` le pase
+nada al conector, que se abre desde el almacenamiento. Un fallo al leer los roles no
+tumba el login: el claim queda vacío, igual que hoy.
 
 ### 3. Configuración
 
@@ -150,4 +151,3 @@ de sesión no lleva `openstack_token`, y la documentación lo dice.
 
 - La forma exacta del sustituto de plantillas (basta con `strings.NewReplacer`).
 - Los nombres de tipos y funciones internas.
-- Cómo pasa `cmd/dex` al conector la opción de pedir roles.
