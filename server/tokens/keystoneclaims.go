@@ -3,7 +3,6 @@ package tokens
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"strings"
 )
 
@@ -42,21 +41,31 @@ func (c *KeystoneClaimsConfig) Validate() error {
 	return nil
 }
 
+// keystoneClaimNames are the extra claims every client of the connector gets.
+// Anything else a connector puts in Extra is never emitted.
+var keystoneClaimNames = []string{"keystone_user_id", "domain_id", "domain_name", "roles"}
+
 // extraClaims returns the claims to add to a token for clientID and, if not
 // empty, the value that replaces the email claim. A nil config adds nothing.
 func (c *KeystoneClaimsConfig) extraClaims(clientID, connectorID string, extra map[string]any) (map[string]any, string) {
 	if c == nil || connectorID != c.ConnectorID || len(extra) == 0 {
 		return nil, ""
 	}
-	out := maps.Clone(extra)
 	cc := c.Clients[clientID]
-	if !cc.OpenStackToken {
-		delete(out, ClaimOpenStackToken)
+	out := make(map[string]any, len(keystoneClaimNames)+2)
+	for _, k := range keystoneClaimNames {
+		if v, ok := extra[k]; ok {
+			out[k] = v
+		}
 	}
-	if cc.UPN == "" {
-		return out, ""
+	// Rendered before the token is added, so no template can leak it.
+	upn, ok := "", false
+	if cc.UPN != "" {
+		upn, ok = renderTemplate(cc.UPN, out)
 	}
-	upn, ok := renderTemplate(cc.UPN, extra)
+	if v, has := extra[ClaimOpenStackToken]; has && cc.OpenStackToken {
+		out[ClaimOpenStackToken] = v
+	}
 	if !ok {
 		return out, ""
 	}

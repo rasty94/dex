@@ -107,3 +107,45 @@ func TestLogin_ExtraClaimsWithoutFetchRoles(t *testing.T) {
 		t.Fatalf("domain_id missing: %#v", ident.Extra)
 	}
 }
+
+// recordingCache keeps what TokenIdentity hands to the cache, as a shared store
+// (Valkey) would.
+type recordingCache struct{ stored map[string]connector.Identity }
+
+func (r *recordingCache) get(_ context.Context, token string) (connector.Identity, bool, error) {
+	id, ok := r.stored[token]
+	return id, ok, nil
+}
+
+func (r *recordingCache) set(_ context.Context, token string, id connector.Identity) {
+	r.stored[token] = id
+}
+
+// The identity cache may be shared with other services (Valkey): the reusable
+// Keystone token must not be stored as a value, yet a cache hit still yields
+// openstack_token for the token being presented.
+func TestTokenIdentity_CacheDoesNotStoreToken(t *testing.T) {
+	c := extraClaimsServer(t)
+	rc := &recordingCache{stored: map[string]connector.Identity{}}
+	c.tokenCache = rc
+
+	if _, err := c.TokenIdentity(context.Background(), "", "presented-token"); err != nil {
+		t.Fatal(err)
+	}
+	stored := rc.stored["presented-token"]
+	if _, ok := stored.Extra[claimOpenStackToken]; ok {
+		t.Fatalf("cached identity carries the Keystone token: %#v", stored.Extra)
+	}
+	if stored.Extra[claimDomainID] != "d1" {
+		t.Fatalf("cached identity lost the other claims: %#v", stored.Extra)
+	}
+
+	hit, err := c.TokenIdentity(context.Background(), "", "presented-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkExtra(t, hit.Extra, wantExtra("presented-token"))
+	if _, ok := rc.stored["presented-token"].Extra[claimOpenStackToken]; ok {
+		t.Fatal("a cache hit wrote the token back into the cached entry")
+	}
+}

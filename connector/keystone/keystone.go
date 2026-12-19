@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -343,7 +344,7 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 			tokenCacheLookups.WithLabelValues("error").Inc()
 		case ok:
 			tokenCacheLookups.WithLabelValues("hit").Inc()
-			return cached, nil
+			return withToken(cached, subjectToken), nil
 		default:
 			tokenCacheLookups.WithLabelValues("miss").Inc()
 		}
@@ -421,12 +422,14 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 		identity.UserID = uuid.NewSHA1(uuid.NameSpaceURL, []byte(identity.Username)).String()
 	}
 
-	// Cached with the identity, token included: the cache key is that same token.
-	identity.Extra = p.extraClaims(ctx, tr.Token.User, subjectToken)
+	identity.Extra = p.extraClaims(ctx, tr.Token.User, "")
 
+	// The cache may be shared with other services (Valkey), so it never holds
+	// the reusable token; it is added back on the way out and on every hit.
 	if p.tokenCache != nil {
 		p.tokenCache.set(ctx, subjectToken, identity)
 	}
+	identity = withToken(identity, subjectToken)
 
 	return identity, nil
 }
@@ -503,6 +506,18 @@ func (p *conn) extraClaims(ctx context.Context, user userKeystone, userToken str
 		extra[claimOpenStackToken] = userToken
 	}
 	return extra
+}
+
+// withToken returns identity with openstack_token set to token, on a copy of
+// Extra so a cached entry is never modified.
+func withToken(identity connector.Identity, token string) connector.Identity {
+	extra := maps.Clone(identity.Extra)
+	if extra == nil {
+		extra = map[string]any{}
+	}
+	extra[claimOpenStackToken] = token
+	identity.Extra = extra
+	return identity
 }
 
 // refreshExtraClaims carries the stored claims forward without the Keystone

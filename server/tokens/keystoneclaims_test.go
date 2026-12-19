@@ -144,3 +144,50 @@ func TestKeystoneClaimsValidate(t *testing.T) {
 		})
 	}
 }
+
+// Only the Keystone claims are emitted: any other key a connector puts in Extra,
+// including a standard claim the token left out for lack of scope, stays out.
+func TestSignTokenKeystoneClaimsAllowlist(t *testing.T) {
+	iss, _ := newTestIssuer(t)
+	iss.KeystoneClaims = &KeystoneClaimsConfig{ConnectorID: "keystone"}
+	auth := testAuthorization()
+	auth.ConnectorID = "keystone"
+	auth.Scopes = []string{"openid"} // no email, groups or profile scope
+	auth.Claims.Extra = map[string]any{
+		"domain_id": "d1", "email": "x@example.com", "groups": []any{"admins"},
+		"name": "mallory", "custom": "v",
+	}
+	idToken, _, err := iss.SignIDToken(t.Context(), auth, "", "")
+	require.NoError(t, err)
+	got := decodePayload(t, idToken)
+	require.Equal(t, "d1", got["domain_id"])
+	for _, k := range []string{"email", "groups", "name", "custom"} {
+		require.NotContains(t, got, k)
+	}
+}
+
+// A UPN template cannot be used to smuggle the Keystone token to a client that
+// has not opted into openstack_token.
+func TestSignTokenUPNCannotCarryToken(t *testing.T) {
+	iss, _ := newTestIssuer(t)
+	iss.KeystoneClaims = &KeystoneClaimsConfig{ConnectorID: "keystone", Clients: map[string]KeystoneClientClaims{
+		"client-1": {UPN: "{openstack_token}", EmailFromUPN: true},
+	}}
+	auth := testAuthorization()
+	auth.ConnectorID = "keystone"
+	auth.Claims.Extra = map[string]any{ClaimOpenStackToken: "ks-secret", "domain_id": "d1"}
+	idToken, _, err := iss.SignIDToken(t.Context(), auth, "", "")
+	require.NoError(t, err)
+	require.NotContains(t, string(must(decodePayloadRaw(idToken))), "ks-secret")
+}
+
+func decodePayloadRaw(jwt string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(strings.Split(jwt, ".")[1])
+}
+
+func must(b []byte, err error) []byte {
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
