@@ -64,9 +64,8 @@ Dex → ID Token JWT → Cliente
 ### 3b. SSO desde un panel que ya tiene el token (`keystoneSSO`)
 
 Sirve para que un panel que ya tiene el token de Keystone del usuario abra
-aplicaciones que usan Dex sin pedirle las credenciales otra vez. Es el puente que el
-fork de Oasix hizo para abrir Commvault desde el panel SOAX, portado al layout de
-`server/authflow`.
+aplicaciones que usan Dex sin pedirle las credenciales otra vez; por ejemplo, abrir el
+portal de Commvault desde el panel sin un segundo login. Vive en `server/authflow`.
 
 ```text
 Panel ──POST {token, return_to}──▶ Dex /sso/keystone ──Set-Cookie + 303──▶ return_to
@@ -121,8 +120,7 @@ una cookie de sesión del navegador. A partir de ahí:
 - Con `cacheTTL`, `TokenIdentity` sirve la identidad desde la caché. Un token revocado
   en Keystone sigue abriendo sesión hasta que caduca su entrada de caché, como ya pasa
   con el token exchange.
-- Los claims son los del login normal de este fork. Los extra del fork de Oasix
-  (`roles`, `domain_id`, `domain_name`, `upn` y `openstack_token`) no se han portado.
+- Los claims son los del login normal: no añade claims propios de Keystone.
 
 ### 4. Refresco de Token (Refresh)
 

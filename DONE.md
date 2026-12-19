@@ -529,7 +529,7 @@ sentinel.
 
 - [x] **`keystoneSSO`** (`server/authflow/keystonesso.go`): un panel que ya tiene el
       token de Keystone lo envía a `POST /sso/keystone` y las aplicaciones OIDC entran sin
-      formulario. Es el puente del fork de Oasix, portado al layout de `authflow`. Sale por
+      formulario; pensado para abrir Commvault desde el panel sin segundo login. Sale por
       `finalizeLogin`, así que MFA y consentimiento siguen aplicando; `prompt=login` no lo
       usa. Documentado en [keystone_connector.md](documentacion/keystone_connector.md), §3b.
 - [x] **Timeout de 30 s en el cliente HTTP del conector**, traído de la rama
@@ -541,8 +541,7 @@ Lo que destapó probarlo en vivo contra `Ejemplos/keystone` (dex local, `cacheTT
 - **`TokenIdentity` escribía el token entero en el log cuando Keystone lo rechazaba**
   (`subject_token=gAAAA…`). Un rechazo no siempre es un token muerto (un 5xx o un error de
   política caen en el mismo sitio), y con el SSO ese camino se recorre con cada cookie
-  caducada. Ya no se registra, y un test lo vigila. El fork de Oasix lo había arreglado
-  por su cuenta (`9c11d75a`).
+  caducada. Ya no se registra, y un test lo vigila.
 - **Con la caché, un token revocado sigue entrando hasta que caduca su entrada.** Lo
   comprobé: revocado en Keystone, siguió dando `code` durante el minuto de caché; después
   dex enseña el formulario y borra la cookie. Ya estaba documentado como límite.
