@@ -55,6 +55,7 @@ func (h *Handler) finalizeLogin(ctx context.Context, identity connector.Identity
 		Email:             identity.Email,
 		EmailVerified:     identity.EmailVerified,
 		Groups:            identity.Groups,
+		Extra:             identity.Extra,
 	}
 
 	updater := func(a storage.AuthRequest) (storage.AuthRequest, error) {

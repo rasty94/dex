@@ -117,6 +117,7 @@ func IdentityFromClaims(claims storage.Claims) connector.Identity {
 		Email:             claims.Email,
 		EmailVerified:     claims.EmailVerified,
 		Groups:            claims.Groups,
+		Extra:             claims.Extra,
 	}
 }
 
@@ -131,6 +132,7 @@ func ClaimsFromIdentity(identity connector.Identity) storage.Claims {
 		Email:             identity.Email,
 		EmailVerified:     identity.EmailVerified,
 		Groups:            identity.Groups,
+		Extra:             identity.Extra,
 	}
 }
 
@@ -234,6 +236,7 @@ func (rt *RefreshStore) Rotate(ctx context.Context, storageToken *storage.Refres
 			old.Claims.Email = ident.Email
 			old.Claims.EmailVerified = ident.EmailVerified
 			old.Claims.Groups = ident.Groups
+			old.Claims.Extra = ident.Extra
 
 			old.ConnectorData = nil
 			return old, nil

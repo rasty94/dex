@@ -611,3 +611,10 @@ func TestRefreshStoreUpdateOfflineSessionAfterRevoke(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestClaimsIdentityRoundTripKeepsExtra(t *testing.T) {
+	ident := connector.Identity{UserID: "u1", Extra: map[string]any{"domain_id": "d1"}}
+	claims := ClaimsFromIdentity(ident)
+	require.Equal(t, "d1", claims.Extra["domain_id"])
+	require.Equal(t, ident.Extra, IdentityFromClaims(claims).Extra)
+}
