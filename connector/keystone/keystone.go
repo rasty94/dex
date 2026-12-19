@@ -322,6 +322,8 @@ func (p *conn) Login(ctx context.Context, scopes connector.Scopes, username, pas
 		identity.UserID = uuid.NewSHA1(uuid.NameSpaceURL, []byte(identity.Username)).String()
 	}
 
+	identity.Extra = p.extraClaims(ctx, tokenResp.Token.User, token)
+
 	if out, ok := ctx.Value(IssuedTokenContextKey).(*string); ok && out != nil {
 		*out = token
 	}
@@ -419,6 +421,9 @@ func (p *conn) TokenIdentity(ctx context.Context, subjectTokenType, subjectToken
 		identity.UserID = uuid.NewSHA1(uuid.NameSpaceURL, []byte(identity.Username)).String()
 	}
 
+	// Cached with the identity, token included: the cache key is that same token.
+	identity.Extra = p.extraClaims(ctx, tr.Token.User, subjectToken)
+
 	if p.tokenCache != nil {
 		p.tokenCache.set(ctx, subjectToken, identity)
 	}
@@ -461,7 +466,73 @@ func (p *conn) Refresh(
 		}
 		identity.Groups = groups
 	}
+	identity.Extra = p.refreshExtraClaims(ctx, identity.Extra, userID, token)
 	return identity, nil
+}
+
+// Extra claim names. They mirror the server's claim names as literals because
+// a connector does not import the server packages.
+const (
+	claimKeystoneUserID = "keystone_user_id"
+	claimDomainID       = "domain_id"
+	claimDomainName     = "domain_name"
+	claimRoles          = "roles"
+	claimOpenStackToken = "openstack_token"
+)
+
+// extraClaims builds the claims the server may add to tokens for this user;
+// which ones each client gets is the server's decision. userToken becomes
+// openstack_token. Roles are only looked up with fetchRoles, using the
+// connector's admin token: listing role assignments needs it.
+func (p *conn) extraClaims(ctx context.Context, user userKeystone, userToken string) map[string]any {
+	extra := map[string]any{claimKeystoneUserID: user.ID}
+	if user.Domain.ID != "" {
+		extra[claimDomainID] = user.Domain.ID
+	}
+	if user.Domain.Name != "" {
+		extra[claimDomainName] = user.Domain.Name
+	}
+	if p.fetchRoles {
+		if adminToken, err := p.getAdminToken(ctx); err != nil {
+			p.Logger.WarnContext(ctx, "keystone: roles claim skipped, no admin token", "err", err)
+		} else {
+			p.setRoles(ctx, extra, user.ID, adminToken)
+		}
+	}
+	if userToken != "" {
+		extra[claimOpenStackToken] = userToken
+	}
+	return extra
+}
+
+// refreshExtraClaims carries the stored claims forward without the Keystone
+// token, which a refresh cannot renew, and with the roles looked up again.
+func (p *conn) refreshExtraClaims(ctx context.Context, old map[string]any, userID, adminToken string) map[string]any {
+	extra := make(map[string]any, len(old)+1)
+	for k, v := range old {
+		if k != claimOpenStackToken {
+			extra[k] = v
+		}
+	}
+	extra[claimKeystoneUserID] = userID
+	if p.fetchRoles {
+		p.setRoles(ctx, extra, userID, adminToken)
+	}
+	return extra
+}
+
+// setRoles stores the user's roles in extra. A lookup failure keeps whatever
+// was there instead of failing the login, as fetchRoles does for groups.
+func (p *conn) setRoles(ctx context.Context, extra map[string]any, userID, token string) {
+	roles, err := p.getUserRoles(ctx, userID, token)
+	switch {
+	case err != nil:
+		p.Logger.WarnContext(ctx, "keystone: roles claim skipped", "user_id", userID, "err", err)
+	case len(roles) == 0:
+		delete(extra, claimRoles)
+	default:
+		extra[claimRoles] = roles
+	}
 }
 
 func (p *conn) getTokenResponse(ctx context.Context, username, pass string, domain domainKeystone, scope *authScope) (response *http.Response, err error) {
