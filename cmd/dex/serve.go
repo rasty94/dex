@@ -471,6 +471,10 @@ func runServe(options serveOptions) error {
 		}
 		logger.Info("config mfa rate limit", "attempts", serverConfig.MFARateLimit.Attempts, "window", serverConfig.MFARateLimit.Window)
 	}
+	if c.KeystoneClaims != nil {
+		serverConfig.KeystoneClaims = c.KeystoneClaims
+		logger.Info("config keystone claims", "connector_id", c.KeystoneClaims.ConnectorID, "clients", slices.Sorted(maps.Keys(c.KeystoneClaims.Clients)))
+	}
 	if c.KeystoneSSO != nil {
 		serverConfig.KeystoneSSO = c.KeystoneSSO
 		logger.Info("config keystone sso", "connector_id", c.KeystoneSSO.ConnectorID, "allowed_origins", c.KeystoneSSO.AllowedOrigins)

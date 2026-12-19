@@ -269,6 +269,10 @@ type Claims struct {
 	EmailVerified     bool
 
 	Groups []string
+
+	// Extra holds additional claims contributed by the connector (see
+	// connector.Identity.Extra).
+	Extra map[string]any
 }
 
 // PKCE is a container for the data needed to perform Proof Key for Code Exchange (RFC 7636) auth flow

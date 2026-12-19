@@ -88,6 +88,10 @@ type Identity struct {
 
 	Groups []string
 
+	// Extra holds additional ID token claims the connector contributes, keyed by
+	// their final claim name. The server decides per client which ones to emit.
+	Extra map[string]any
+
 	// ConnectorData holds data used by the connector for subsequent requests after initial
 	// authentication, such as access tokens for upstream provides.
 	//

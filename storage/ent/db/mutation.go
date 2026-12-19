@@ -68,6 +68,7 @@ type AuthCodeMutation struct {
 	claims_email_verified     *bool
 	claims_groups             *[]string
 	appendclaims_groups       []string
+	claims_extra              *map[string]interface{}
 	claims_preferred_username *string
 	connector_id              *string
 	connector_data            *[]byte
@@ -568,6 +569,55 @@ func (m *AuthCodeMutation) ResetClaimsGroups() {
 	delete(m.clearedFields, authcode.FieldClaimsGroups)
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (m *AuthCodeMutation) SetClaimsExtra(value map[string]interface{}) {
+	m.claims_extra = &value
+}
+
+// ClaimsExtra returns the value of the "claims_extra" field in the mutation.
+func (m *AuthCodeMutation) ClaimsExtra() (r map[string]interface{}, exists bool) {
+	v := m.claims_extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimsExtra returns the old "claims_extra" field's value of the AuthCode entity.
+// If the AuthCode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuthCodeMutation) OldClaimsExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimsExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimsExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimsExtra: %w", err)
+	}
+	return oldValue.ClaimsExtra, nil
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (m *AuthCodeMutation) ClearClaimsExtra() {
+	m.claims_extra = nil
+	m.clearedFields[authcode.FieldClaimsExtra] = struct{}{}
+}
+
+// ClaimsExtraCleared returns if the "claims_extra" field was cleared in this mutation.
+func (m *AuthCodeMutation) ClaimsExtraCleared() bool {
+	_, ok := m.clearedFields[authcode.FieldClaimsExtra]
+	return ok
+}
+
+// ResetClaimsExtra resets all changes to the "claims_extra" field.
+func (m *AuthCodeMutation) ResetClaimsExtra() {
+	m.claims_extra = nil
+	delete(m.clearedFields, authcode.FieldClaimsExtra)
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (m *AuthCodeMutation) SetClaimsPreferredUsername(s string) {
 	m.claims_preferred_username = &s
@@ -929,7 +979,7 @@ func (m *AuthCodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AuthCodeMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 18)
 	if m.client_id != nil {
 		fields = append(fields, authcode.FieldClientID)
 	}
@@ -956,6 +1006,9 @@ func (m *AuthCodeMutation) Fields() []string {
 	}
 	if m.claims_groups != nil {
 		fields = append(fields, authcode.FieldClaimsGroups)
+	}
+	if m.claims_extra != nil {
+		fields = append(fields, authcode.FieldClaimsExtra)
 	}
 	if m.claims_preferred_username != nil {
 		fields = append(fields, authcode.FieldClaimsPreferredUsername)
@@ -1007,6 +1060,8 @@ func (m *AuthCodeMutation) Field(name string) (ent.Value, bool) {
 		return m.ClaimsEmailVerified()
 	case authcode.FieldClaimsGroups:
 		return m.ClaimsGroups()
+	case authcode.FieldClaimsExtra:
+		return m.ClaimsExtra()
 	case authcode.FieldClaimsPreferredUsername:
 		return m.ClaimsPreferredUsername()
 	case authcode.FieldConnectorID:
@@ -1050,6 +1105,8 @@ func (m *AuthCodeMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldClaimsEmailVerified(ctx)
 	case authcode.FieldClaimsGroups:
 		return m.OldClaimsGroups(ctx)
+	case authcode.FieldClaimsExtra:
+		return m.OldClaimsExtra(ctx)
 	case authcode.FieldClaimsPreferredUsername:
 		return m.OldClaimsPreferredUsername(ctx)
 	case authcode.FieldConnectorID:
@@ -1137,6 +1194,13 @@ func (m *AuthCodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetClaimsGroups(v)
+		return nil
+	case authcode.FieldClaimsExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimsExtra(v)
 		return nil
 	case authcode.FieldClaimsPreferredUsername:
 		v, ok := value.(string)
@@ -1230,6 +1294,9 @@ func (m *AuthCodeMutation) ClearedFields() []string {
 	if m.FieldCleared(authcode.FieldClaimsGroups) {
 		fields = append(fields, authcode.FieldClaimsGroups)
 	}
+	if m.FieldCleared(authcode.FieldClaimsExtra) {
+		fields = append(fields, authcode.FieldClaimsExtra)
+	}
 	if m.FieldCleared(authcode.FieldConnectorData) {
 		fields = append(fields, authcode.FieldConnectorData)
 	}
@@ -1258,6 +1325,9 @@ func (m *AuthCodeMutation) ClearField(name string) error {
 		return nil
 	case authcode.FieldClaimsGroups:
 		m.ClearClaimsGroups()
+		return nil
+	case authcode.FieldClaimsExtra:
+		m.ClearClaimsExtra()
 		return nil
 	case authcode.FieldConnectorData:
 		m.ClearConnectorData()
@@ -1302,6 +1372,9 @@ func (m *AuthCodeMutation) ResetField(name string) error {
 		return nil
 	case authcode.FieldClaimsGroups:
 		m.ResetClaimsGroups()
+		return nil
+	case authcode.FieldClaimsExtra:
+		m.ResetClaimsExtra()
 		return nil
 	case authcode.FieldClaimsPreferredUsername:
 		m.ResetClaimsPreferredUsername()
@@ -1401,6 +1474,7 @@ type AuthRequestMutation struct {
 	claims_email_verified     *bool
 	claims_groups             *[]string
 	appendclaims_groups       []string
+	claims_extra              *map[string]interface{}
 	claims_preferred_username *string
 	connector_id              *string
 	connector_data            *[]byte
@@ -2079,6 +2153,55 @@ func (m *AuthRequestMutation) ResetClaimsGroups() {
 	delete(m.clearedFields, authrequest.FieldClaimsGroups)
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (m *AuthRequestMutation) SetClaimsExtra(value map[string]interface{}) {
+	m.claims_extra = &value
+}
+
+// ClaimsExtra returns the value of the "claims_extra" field in the mutation.
+func (m *AuthRequestMutation) ClaimsExtra() (r map[string]interface{}, exists bool) {
+	v := m.claims_extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimsExtra returns the old "claims_extra" field's value of the AuthRequest entity.
+// If the AuthRequest object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuthRequestMutation) OldClaimsExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimsExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimsExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimsExtra: %w", err)
+	}
+	return oldValue.ClaimsExtra, nil
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (m *AuthRequestMutation) ClearClaimsExtra() {
+	m.claims_extra = nil
+	m.clearedFields[authrequest.FieldClaimsExtra] = struct{}{}
+}
+
+// ClaimsExtraCleared returns if the "claims_extra" field was cleared in this mutation.
+func (m *AuthRequestMutation) ClaimsExtraCleared() bool {
+	_, ok := m.clearedFields[authrequest.FieldClaimsExtra]
+	return ok
+}
+
+// ResetClaimsExtra resets all changes to the "claims_extra" field.
+func (m *AuthRequestMutation) ResetClaimsExtra() {
+	m.claims_extra = nil
+	delete(m.clearedFields, authrequest.FieldClaimsExtra)
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (m *AuthRequestMutation) SetClaimsPreferredUsername(s string) {
 	m.claims_preferred_username = &s
@@ -2604,7 +2727,7 @@ func (m *AuthRequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AuthRequestMutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 26)
 	if m.client_id != nil {
 		fields = append(fields, authrequest.FieldClientID)
 	}
@@ -2643,6 +2766,9 @@ func (m *AuthRequestMutation) Fields() []string {
 	}
 	if m.claims_groups != nil {
 		fields = append(fields, authrequest.FieldClaimsGroups)
+	}
+	if m.claims_extra != nil {
+		fields = append(fields, authrequest.FieldClaimsExtra)
 	}
 	if m.claims_preferred_username != nil {
 		fields = append(fields, authrequest.FieldClaimsPreferredUsername)
@@ -2714,6 +2840,8 @@ func (m *AuthRequestMutation) Field(name string) (ent.Value, bool) {
 		return m.ClaimsEmailVerified()
 	case authrequest.FieldClaimsGroups:
 		return m.ClaimsGroups()
+	case authrequest.FieldClaimsExtra:
+		return m.ClaimsExtra()
 	case authrequest.FieldClaimsPreferredUsername:
 		return m.ClaimsPreferredUsername()
 	case authrequest.FieldConnectorID:
@@ -2773,6 +2901,8 @@ func (m *AuthRequestMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldClaimsEmailVerified(ctx)
 	case authrequest.FieldClaimsGroups:
 		return m.OldClaimsGroups(ctx)
+	case authrequest.FieldClaimsExtra:
+		return m.OldClaimsExtra(ctx)
 	case authrequest.FieldClaimsPreferredUsername:
 		return m.OldClaimsPreferredUsername(ctx)
 	case authrequest.FieldConnectorID:
@@ -2896,6 +3026,13 @@ func (m *AuthRequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetClaimsGroups(v)
+		return nil
+	case authrequest.FieldClaimsExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimsExtra(v)
 		return nil
 	case authrequest.FieldClaimsPreferredUsername:
 		v, ok := value.(string)
@@ -3035,6 +3172,9 @@ func (m *AuthRequestMutation) ClearedFields() []string {
 	if m.FieldCleared(authrequest.FieldClaimsGroups) {
 		fields = append(fields, authrequest.FieldClaimsGroups)
 	}
+	if m.FieldCleared(authrequest.FieldClaimsExtra) {
+		fields = append(fields, authrequest.FieldClaimsExtra)
+	}
 	if m.FieldCleared(authrequest.FieldConnectorData) {
 		fields = append(fields, authrequest.FieldConnectorData)
 	}
@@ -3066,6 +3206,9 @@ func (m *AuthRequestMutation) ClearField(name string) error {
 		return nil
 	case authrequest.FieldClaimsGroups:
 		m.ClearClaimsGroups()
+		return nil
+	case authrequest.FieldClaimsExtra:
+		m.ClearClaimsExtra()
 		return nil
 	case authrequest.FieldConnectorData:
 		m.ClearConnectorData()
@@ -3122,6 +3265,9 @@ func (m *AuthRequestMutation) ResetField(name string) error {
 		return nil
 	case authrequest.FieldClaimsGroups:
 		m.ResetClaimsGroups()
+		return nil
+	case authrequest.FieldClaimsExtra:
+		m.ResetClaimsExtra()
 		return nil
 	case authrequest.FieldClaimsPreferredUsername:
 		m.ResetClaimsPreferredUsername()
@@ -9222,6 +9368,7 @@ type RefreshTokenMutation struct {
 	claims_email_verified     *bool
 	claims_groups             *[]string
 	appendclaims_groups       []string
+	claims_extra              *map[string]interface{}
 	claims_preferred_username *string
 	connector_id              *string
 	connector_data            *[]byte
@@ -9685,6 +9832,55 @@ func (m *RefreshTokenMutation) ResetClaimsGroups() {
 	delete(m.clearedFields, refreshtoken.FieldClaimsGroups)
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (m *RefreshTokenMutation) SetClaimsExtra(value map[string]interface{}) {
+	m.claims_extra = &value
+}
+
+// ClaimsExtra returns the value of the "claims_extra" field in the mutation.
+func (m *RefreshTokenMutation) ClaimsExtra() (r map[string]interface{}, exists bool) {
+	v := m.claims_extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimsExtra returns the old "claims_extra" field's value of the RefreshToken entity.
+// If the RefreshToken object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RefreshTokenMutation) OldClaimsExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimsExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimsExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimsExtra: %w", err)
+	}
+	return oldValue.ClaimsExtra, nil
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (m *RefreshTokenMutation) ClearClaimsExtra() {
+	m.claims_extra = nil
+	m.clearedFields[refreshtoken.FieldClaimsExtra] = struct{}{}
+}
+
+// ClaimsExtraCleared returns if the "claims_extra" field was cleared in this mutation.
+func (m *RefreshTokenMutation) ClaimsExtraCleared() bool {
+	_, ok := m.clearedFields[refreshtoken.FieldClaimsExtra]
+	return ok
+}
+
+// ResetClaimsExtra resets all changes to the "claims_extra" field.
+func (m *RefreshTokenMutation) ResetClaimsExtra() {
+	m.claims_extra = nil
+	delete(m.clearedFields, refreshtoken.FieldClaimsExtra)
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (m *RefreshTokenMutation) SetClaimsPreferredUsername(s string) {
 	m.claims_preferred_username = &s
@@ -9984,7 +10180,7 @@ func (m *RefreshTokenMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RefreshTokenMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.client_id != nil {
 		fields = append(fields, refreshtoken.FieldClientID)
 	}
@@ -10008,6 +10204,9 @@ func (m *RefreshTokenMutation) Fields() []string {
 	}
 	if m.claims_groups != nil {
 		fields = append(fields, refreshtoken.FieldClaimsGroups)
+	}
+	if m.claims_extra != nil {
+		fields = append(fields, refreshtoken.FieldClaimsExtra)
 	}
 	if m.claims_preferred_username != nil {
 		fields = append(fields, refreshtoken.FieldClaimsPreferredUsername)
@@ -10054,6 +10253,8 @@ func (m *RefreshTokenMutation) Field(name string) (ent.Value, bool) {
 		return m.ClaimsEmailVerified()
 	case refreshtoken.FieldClaimsGroups:
 		return m.ClaimsGroups()
+	case refreshtoken.FieldClaimsExtra:
+		return m.ClaimsExtra()
 	case refreshtoken.FieldClaimsPreferredUsername:
 		return m.ClaimsPreferredUsername()
 	case refreshtoken.FieldConnectorID:
@@ -10093,6 +10294,8 @@ func (m *RefreshTokenMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldClaimsEmailVerified(ctx)
 	case refreshtoken.FieldClaimsGroups:
 		return m.OldClaimsGroups(ctx)
+	case refreshtoken.FieldClaimsExtra:
+		return m.OldClaimsExtra(ctx)
 	case refreshtoken.FieldClaimsPreferredUsername:
 		return m.OldClaimsPreferredUsername(ctx)
 	case refreshtoken.FieldConnectorID:
@@ -10171,6 +10374,13 @@ func (m *RefreshTokenMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetClaimsGroups(v)
+		return nil
+	case refreshtoken.FieldClaimsExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimsExtra(v)
 		return nil
 	case refreshtoken.FieldClaimsPreferredUsername:
 		v, ok := value.(string)
@@ -10257,6 +10467,9 @@ func (m *RefreshTokenMutation) ClearedFields() []string {
 	if m.FieldCleared(refreshtoken.FieldClaimsGroups) {
 		fields = append(fields, refreshtoken.FieldClaimsGroups)
 	}
+	if m.FieldCleared(refreshtoken.FieldClaimsExtra) {
+		fields = append(fields, refreshtoken.FieldClaimsExtra)
+	}
 	if m.FieldCleared(refreshtoken.FieldConnectorData) {
 		fields = append(fields, refreshtoken.FieldConnectorData)
 	}
@@ -10279,6 +10492,9 @@ func (m *RefreshTokenMutation) ClearField(name string) error {
 		return nil
 	case refreshtoken.FieldClaimsGroups:
 		m.ClearClaimsGroups()
+		return nil
+	case refreshtoken.FieldClaimsExtra:
+		m.ClearClaimsExtra()
 		return nil
 	case refreshtoken.FieldConnectorData:
 		m.ClearConnectorData()
@@ -10314,6 +10530,9 @@ func (m *RefreshTokenMutation) ResetField(name string) error {
 		return nil
 	case refreshtoken.FieldClaimsGroups:
 		m.ResetClaimsGroups()
+		return nil
+	case refreshtoken.FieldClaimsExtra:
+		m.ResetClaimsExtra()
 		return nil
 	case refreshtoken.FieldClaimsPreferredUsername:
 		m.ResetClaimsPreferredUsername()
@@ -10403,6 +10622,7 @@ type UserIdentityMutation struct {
 	claims_email_verified     *bool
 	claims_groups             *[]string
 	appendclaims_groups       []string
+	claims_extra              *map[string]interface{}
 	consents                  *[]byte
 	mfa_secrets               *[]byte
 	webauthn_credentials      *[]byte
@@ -10836,6 +11056,55 @@ func (m *UserIdentityMutation) ResetClaimsGroups() {
 	delete(m.clearedFields, useridentity.FieldClaimsGroups)
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (m *UserIdentityMutation) SetClaimsExtra(value map[string]interface{}) {
+	m.claims_extra = &value
+}
+
+// ClaimsExtra returns the value of the "claims_extra" field in the mutation.
+func (m *UserIdentityMutation) ClaimsExtra() (r map[string]interface{}, exists bool) {
+	v := m.claims_extra
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldClaimsExtra returns the old "claims_extra" field's value of the UserIdentity entity.
+// If the UserIdentity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UserIdentityMutation) OldClaimsExtra(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldClaimsExtra is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldClaimsExtra requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldClaimsExtra: %w", err)
+	}
+	return oldValue.ClaimsExtra, nil
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (m *UserIdentityMutation) ClearClaimsExtra() {
+	m.claims_extra = nil
+	m.clearedFields[useridentity.FieldClaimsExtra] = struct{}{}
+}
+
+// ClaimsExtraCleared returns if the "claims_extra" field was cleared in this mutation.
+func (m *UserIdentityMutation) ClaimsExtraCleared() bool {
+	_, ok := m.clearedFields[useridentity.FieldClaimsExtra]
+	return ok
+}
+
+// ResetClaimsExtra resets all changes to the "claims_extra" field.
+func (m *UserIdentityMutation) ResetClaimsExtra() {
+	m.claims_extra = nil
+	delete(m.clearedFields, useridentity.FieldClaimsExtra)
+}
+
 // SetConsents sets the "consents" field.
 func (m *UserIdentityMutation) SetConsents(b []byte) {
 	m.consents = &b
@@ -11125,7 +11394,7 @@ func (m *UserIdentityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserIdentityMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 15)
 	if m.user_id != nil {
 		fields = append(fields, useridentity.FieldUserID)
 	}
@@ -11149,6 +11418,9 @@ func (m *UserIdentityMutation) Fields() []string {
 	}
 	if m.claims_groups != nil {
 		fields = append(fields, useridentity.FieldClaimsGroups)
+	}
+	if m.claims_extra != nil {
+		fields = append(fields, useridentity.FieldClaimsExtra)
 	}
 	if m.consents != nil {
 		fields = append(fields, useridentity.FieldConsents)
@@ -11192,6 +11464,8 @@ func (m *UserIdentityMutation) Field(name string) (ent.Value, bool) {
 		return m.ClaimsEmailVerified()
 	case useridentity.FieldClaimsGroups:
 		return m.ClaimsGroups()
+	case useridentity.FieldClaimsExtra:
+		return m.ClaimsExtra()
 	case useridentity.FieldConsents:
 		return m.Consents()
 	case useridentity.FieldMfaSecrets:
@@ -11229,6 +11503,8 @@ func (m *UserIdentityMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldClaimsEmailVerified(ctx)
 	case useridentity.FieldClaimsGroups:
 		return m.OldClaimsGroups(ctx)
+	case useridentity.FieldClaimsExtra:
+		return m.OldClaimsExtra(ctx)
 	case useridentity.FieldConsents:
 		return m.OldConsents(ctx)
 	case useridentity.FieldMfaSecrets:
@@ -11306,6 +11582,13 @@ func (m *UserIdentityMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetClaimsGroups(v)
 		return nil
+	case useridentity.FieldClaimsExtra:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetClaimsExtra(v)
+		return nil
 	case useridentity.FieldConsents:
 		v, ok := value.([]byte)
 		if !ok {
@@ -11381,6 +11664,9 @@ func (m *UserIdentityMutation) ClearedFields() []string {
 	if m.FieldCleared(useridentity.FieldClaimsGroups) {
 		fields = append(fields, useridentity.FieldClaimsGroups)
 	}
+	if m.FieldCleared(useridentity.FieldClaimsExtra) {
+		fields = append(fields, useridentity.FieldClaimsExtra)
+	}
 	if m.FieldCleared(useridentity.FieldMfaSecrets) {
 		fields = append(fields, useridentity.FieldMfaSecrets)
 	}
@@ -11406,6 +11692,9 @@ func (m *UserIdentityMutation) ClearField(name string) error {
 	switch name {
 	case useridentity.FieldClaimsGroups:
 		m.ClearClaimsGroups()
+		return nil
+	case useridentity.FieldClaimsExtra:
+		m.ClearClaimsExtra()
 		return nil
 	case useridentity.FieldMfaSecrets:
 		m.ClearMfaSecrets()
@@ -11447,6 +11736,9 @@ func (m *UserIdentityMutation) ResetField(name string) error {
 		return nil
 	case useridentity.FieldClaimsGroups:
 		m.ResetClaimsGroups()
+		return nil
+	case useridentity.FieldClaimsExtra:
+		m.ResetClaimsExtra()
 		return nil
 	case useridentity.FieldConsents:
 		m.ResetConsents()

@@ -36,7 +36,7 @@ func (rt *RefreshStore) Create(ctx context.Context, auth Authorization) (string,
 		ClientID:      auth.Client.ID,
 		ConnectorID:   auth.ConnectorID,
 		Scopes:        auth.Scopes,
-		Claims:        auth.Claims,
+		Claims:        PersistentClaims(auth.Claims),
 		Nonce:         auth.Nonce,
 		ConnectorData: auth.ConnectorData,
 		CreatedAt:     rt.now(),
@@ -117,6 +117,7 @@ func IdentityFromClaims(claims storage.Claims) connector.Identity {
 		Email:             claims.Email,
 		EmailVerified:     claims.EmailVerified,
 		Groups:            claims.Groups,
+		Extra:             claims.Extra,
 	}
 }
 
@@ -131,6 +132,7 @@ func ClaimsFromIdentity(identity connector.Identity) storage.Claims {
 		Email:             identity.Email,
 		EmailVerified:     identity.EmailVerified,
 		Groups:            identity.Groups,
+		Extra:             identity.Extra,
 	}
 }
 
@@ -234,6 +236,7 @@ func (rt *RefreshStore) Rotate(ctx context.Context, storageToken *storage.Refres
 			old.Claims.Email = ident.Email
 			old.Claims.EmailVerified = ident.EmailVerified
 			old.Claims.Groups = ident.Groups
+			old.Claims.Extra = PersistentClaims(storage.Claims{Extra: ident.Extra}).Extra
 
 			old.ConnectorData = nil
 			return old, nil

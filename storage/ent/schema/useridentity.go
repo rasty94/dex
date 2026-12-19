@@ -40,6 +40,8 @@ func (UserIdentity) Fields() []ent.Field {
 			Default(false),
 		field.JSON("claims_groups", []string{}).
 			Optional(),
+		field.JSON("claims_extra", map[string]any{}).
+			Optional(),
 		field.Bytes("consents"),
 		field.Bytes("mfa_secrets").
 			Nillable().

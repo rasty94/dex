@@ -149,6 +149,18 @@ func (_u *RefreshTokenUpdate) ClearClaimsGroups() *RefreshTokenUpdate {
 	return _u
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *RefreshTokenUpdate) SetClaimsExtra(v map[string]interface{}) *RefreshTokenUpdate {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *RefreshTokenUpdate) ClearClaimsExtra() *RefreshTokenUpdate {
+	_u.mutation.ClearClaimsExtra()
+	return _u
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (_u *RefreshTokenUpdate) SetClaimsPreferredUsername(v string) *RefreshTokenUpdate {
 	_u.mutation.SetClaimsPreferredUsername(v)
@@ -349,6 +361,12 @@ func (_u *RefreshTokenUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(refreshtoken.FieldClaimsGroups, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(refreshtoken.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(refreshtoken.FieldClaimsExtra, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(refreshtoken.FieldClaimsPreferredUsername, field.TypeString, value)
 	}
@@ -510,6 +528,18 @@ func (_u *RefreshTokenUpdateOne) AppendClaimsGroups(v []string) *RefreshTokenUpd
 // ClearClaimsGroups clears the value of the "claims_groups" field.
 func (_u *RefreshTokenUpdateOne) ClearClaimsGroups() *RefreshTokenUpdateOne {
 	_u.mutation.ClearClaimsGroups()
+	return _u
+}
+
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *RefreshTokenUpdateOne) SetClaimsExtra(v map[string]interface{}) *RefreshTokenUpdateOne {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *RefreshTokenUpdateOne) ClearClaimsExtra() *RefreshTokenUpdateOne {
+	_u.mutation.ClearClaimsExtra()
 	return _u
 }
 
@@ -742,6 +772,12 @@ func (_u *RefreshTokenUpdateOne) sqlSave(ctx context.Context) (_node *RefreshTok
 	}
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(refreshtoken.FieldClaimsGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(refreshtoken.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(refreshtoken.FieldClaimsExtra, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(refreshtoken.FieldClaimsPreferredUsername, field.TypeString, value)

@@ -145,6 +145,18 @@ func (_u *UserIdentityUpdate) ClearClaimsGroups() *UserIdentityUpdate {
 	return _u
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *UserIdentityUpdate) SetClaimsExtra(v map[string]interface{}) *UserIdentityUpdate {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *UserIdentityUpdate) ClearClaimsExtra() *UserIdentityUpdate {
+	_u.mutation.ClearClaimsExtra()
+	return _u
+}
+
 // SetConsents sets the "consents" field.
 func (_u *UserIdentityUpdate) SetConsents(v []byte) *UserIdentityUpdate {
 	_u.mutation.SetConsents(v)
@@ -314,6 +326,12 @@ func (_u *UserIdentityUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(useridentity.FieldClaimsGroups, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(useridentity.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(useridentity.FieldClaimsExtra, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.Consents(); ok {
 		_spec.SetField(useridentity.FieldConsents, field.TypeBytes, value)
 	}
@@ -474,6 +492,18 @@ func (_u *UserIdentityUpdateOne) AppendClaimsGroups(v []string) *UserIdentityUpd
 // ClearClaimsGroups clears the value of the "claims_groups" field.
 func (_u *UserIdentityUpdateOne) ClearClaimsGroups() *UserIdentityUpdateOne {
 	_u.mutation.ClearClaimsGroups()
+	return _u
+}
+
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *UserIdentityUpdateOne) SetClaimsExtra(v map[string]interface{}) *UserIdentityUpdateOne {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *UserIdentityUpdateOne) ClearClaimsExtra() *UserIdentityUpdateOne {
+	_u.mutation.ClearClaimsExtra()
 	return _u
 }
 
@@ -675,6 +705,12 @@ func (_u *UserIdentityUpdateOne) sqlSave(ctx context.Context) (_node *UserIdenti
 	}
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(useridentity.FieldClaimsGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(useridentity.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(useridentity.FieldClaimsExtra, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.Consents(); ok {
 		_spec.SetField(useridentity.FieldConsents, field.TypeBytes, value)

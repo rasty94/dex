@@ -611,3 +611,36 @@ func TestRefreshStoreUpdateOfflineSessionAfterRevoke(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestClaimsIdentityRoundTripKeepsExtra(t *testing.T) {
+	ident := connector.Identity{UserID: "u1", Extra: map[string]any{"domain_id": "d1"}}
+	claims := ClaimsFromIdentity(ident)
+	require.Equal(t, "d1", claims.Extra["domain_id"])
+	require.Equal(t, ident.Extra, IdentityFromClaims(claims).Extra)
+}
+
+// The Keystone token may travel in Extra to be issued at login, but must never
+// be written to the long-lived refresh token row.
+func TestRefreshStoreDropsOpenStackToken(t *testing.T) {
+	ctx := context.Background()
+	rt, store := newTestStore(t)
+	auth := testAuthorization()
+	auth.Claims.Extra = map[string]any{ClaimOpenStackToken: "ks-token", "domain_id": "d1"}
+
+	raw, err := rt.Create(ctx, auth)
+	require.NoError(t, err)
+	var tok internal.RefreshToken
+	require.NoError(t, internal.Unmarshal(raw, &tok))
+	stored, err := store.GetRefresh(ctx, tok.RefreshId)
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"domain_id": "d1"}, stored.Claims.Extra)
+	require.Equal(t, "ks-token", auth.Claims.Extra[ClaimOpenStackToken], "the caller's claims are left untouched")
+
+	ident := connector.Identity{UserID: "u1", Extra: map[string]any{ClaimOpenStackToken: "ks-2", "domain_id": "d2"}}
+	_, _, err = rt.Rotate(ctx, &stored, &tok, NewRefreshStrategy(true, 0, 0, 0, nil),
+		func(context.Context) (connector.Identity, error) { return ident, nil })
+	require.NoError(t, err)
+	after, err := store.GetRefresh(ctx, tok.RefreshId)
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{"domain_id": "d2"}, after.Claims.Extra)
+}

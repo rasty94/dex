@@ -122,6 +122,47 @@ una cookie de sesión del navegador. A partir de ahí:
   con el token exchange.
 - Los claims son los del login normal: no añade claims propios de Keystone.
 
+### 3c. Claims de Keystone por cliente (`keystoneClaims`)
+
+Las aplicaciones pueden recibir el dominio, los roles y el id real de Keystone del
+usuario y, si se configura por cliente, un UPN y el propio token de Keystone.
+
+```yaml
+keystoneClaims:
+  connectorID: keystone
+  clients:
+    commvault-client:
+      upn: "{keystone_user_id}@{domain_id}.commvault"
+      emailFromUPN: true
+    otra-app:
+      openstackToken: true
+```
+
+| Claim | Quién lo recibe | De dónde sale |
+| --- | --- | --- |
+| `keystone_user_id` | Todos los clientes del conector | El id real del usuario, aunque `userIDKey` sea `email` |
+| `domain_id`, `domain_name` | Todos | El dominio del usuario en el token de Keystone |
+| `roles` | Todos, solo con `fetchRoles: true` en el conector | `role_assignments`, con el formato `rol@proyecto` |
+| `upn` | Clientes con `upn` | La plantilla, con `{clave}` sobre los claims anteriores |
+| `email` con el UPN | Clientes con `emailFromUPN` y el scope `email` | El `upn` |
+| `openstack_token` | Clientes con `openstackToken: true` | El token de Keystone del login o el del panel (SSO) |
+
+- Sin el bloque, los tokens no cambian. Los clientes que no aparecen en `clients`
+  reciben solo los cuatro primeros claims.
+- Los claims van en el ID token y en el access token. Ninguno sustituye a un claim
+  estándar (`sub`, `iss`, `email`…).
+- Si a la plantilla del UPN le falta algún valor, no se emite el UPN y `email` conserva
+  el correo real.
+- **`openstack_token` solo viaja en el login.** No se guarda con el refresh token ni
+  con la identidad del usuario, así que un token obtenido por refresh o por sesión ya
+  abierta no lo lleva. Quien lo active está dando a esa aplicación la llave de la API de
+  OpenStack con los permisos del usuario hasta que el token caduque.
+- Los roles se piden con el token del usuario de servicio del conector: el del usuario
+  no puede listar asignaciones con las políticas de serie. Si la petición falla, el
+  login sigue sin `roles`.
+- Dex no arranca si falta `connectorID`, si `emailFromUPN` no tiene `upn` o si la
+  plantilla tiene llaves sin cerrar.
+
 ### 4. Refresco de Token (Refresh)
 
 ```

@@ -87,6 +87,7 @@ func (h *Handler) finishSessionLogin(ctx context.Context, r *http.Request, w htt
 		Email:             ui.Claims.Email,
 		EmailVerified:     ui.Claims.EmailVerified,
 		Groups:            ui.Claims.Groups,
+		Extra:             ui.Claims.Extra,
 	}
 
 	// Update AuthRequest with stored identity and auth_time from last login.

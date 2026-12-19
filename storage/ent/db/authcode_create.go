@@ -74,6 +74,12 @@ func (_c *AuthCodeCreate) SetClaimsGroups(v []string) *AuthCodeCreate {
 	return _c
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_c *AuthCodeCreate) SetClaimsExtra(v map[string]interface{}) *AuthCodeCreate {
+	_c.mutation.SetClaimsExtra(v)
+	return _c
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (_c *AuthCodeCreate) SetClaimsPreferredUsername(v string) *AuthCodeCreate {
 	_c.mutation.SetClaimsPreferredUsername(v)
@@ -354,6 +360,10 @@ func (_c *AuthCodeCreate) createSpec() (*AuthCode, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ClaimsGroups(); ok {
 		_spec.SetField(authcode.FieldClaimsGroups, field.TypeJSON, value)
 		_node.ClaimsGroups = value
+	}
+	if value, ok := _c.mutation.ClaimsExtra(); ok {
+		_spec.SetField(authcode.FieldClaimsExtra, field.TypeJSON, value)
+		_node.ClaimsExtra = value
 	}
 	if value, ok := _c.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(authcode.FieldClaimsPreferredUsername, field.TypeString, value)

@@ -62,6 +62,7 @@ func RunTests(t *testing.T, newStorage func(t *testing.T) storage.Storage) {
 		{"AuthSessionLogoutState", testAuthSessionLogoutState},
 		{"UnsetAuthTime", testUnsetAuthTime},
 		{"UnsetBlockedUntil", testUnsetBlockedUntil},
+		{"ClaimsExtra", testClaimsExtra},
 	})
 }
 
@@ -1781,4 +1782,98 @@ func testAuthSessionLogoutState(t *testing.T, s storage.Storage) {
 	if got.LogoutState != nil {
 		t.Errorf("expected nil LogoutState after clear, got %+v", got.LogoutState)
 	}
+}
+
+// testClaimsExtra checks that Claims.Extra survives a create, a read and an
+// update on every entity that stores claims. Values are JSON-native ([]any, not
+// []string) because backends that serialize to JSON read them back that way.
+func testClaimsExtra(t *testing.T, s storage.Storage) {
+	ctx := t.Context()
+	extra := map[string]any{"domain_id": "d1", "roles": []any{"member@demo"}}
+	updated := map[string]any{"domain_id": "d2"}
+	claims := storage.Claims{UserID: "u1", Username: "jane", Extra: extra}
+	check := func(what string, got, want map[string]any) {
+		t.Helper()
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s: claims extra = %#v, want %#v", what, got, want)
+		}
+	}
+
+	ar := storage.AuthRequest{
+		ID: storage.NewID(), ClientID: "c", ResponseTypes: []string{"code"}, Scopes: []string{"openid"},
+		RedirectURI: "https://localhost/cb", Expiry: neverExpire, AuthTime: defaultAuthTime,
+		Claims: claims, HMACKey: []byte("k"),
+	}
+	if err := s.CreateAuthRequest(ctx, ar); err != nil {
+		t.Fatalf("create auth request: %v", err)
+	}
+	gotAR, err := s.GetAuthRequest(ctx, ar.ID)
+	if err != nil {
+		t.Fatalf("get auth request: %v", err)
+	}
+	check("auth request create", gotAR.Claims.Extra, extra)
+	if err := s.UpdateAuthRequest(ctx, ar.ID, func(a storage.AuthRequest) (storage.AuthRequest, error) {
+		a.Claims.Extra = updated
+		return a, nil
+	}); err != nil {
+		t.Fatalf("update auth request: %v", err)
+	}
+	gotAR, _ = s.GetAuthRequest(ctx, ar.ID)
+	check("auth request update", gotAR.Claims.Extra, updated)
+
+	ac := storage.AuthCode{
+		ID: storage.NewID(), ClientID: "c", RedirectURI: "https://localhost/cb", Scopes: []string{"openid"},
+		Expiry: neverExpire, AuthTime: defaultAuthTime, ConnectorID: "k", Claims: claims,
+	}
+	if err := s.CreateAuthCode(ctx, ac); err != nil {
+		t.Fatalf("create auth code: %v", err)
+	}
+	gotAC, err := s.GetAuthCode(ctx, ac.ID)
+	if err != nil {
+		t.Fatalf("get auth code: %v", err)
+	}
+	check("auth code", gotAC.Claims.Extra, extra)
+
+	now := time.Now().UTC().Round(time.Millisecond)
+	rt := storage.RefreshToken{
+		ID: storage.NewID(), Token: "t", ClientID: "c", ConnectorID: "k", Scopes: []string{"openid"},
+		CreatedAt: now, LastUsed: now, Claims: claims,
+	}
+	if err := s.CreateRefresh(ctx, rt); err != nil {
+		t.Fatalf("create refresh: %v", err)
+	}
+	gotRT, err := s.GetRefresh(ctx, rt.ID)
+	if err != nil {
+		t.Fatalf("get refresh: %v", err)
+	}
+	check("refresh create", gotRT.Claims.Extra, extra)
+	if err := s.UpdateRefreshToken(ctx, rt.ID, func(r storage.RefreshToken) (storage.RefreshToken, error) {
+		r.Claims.Extra = updated
+		return r, nil
+	}); err != nil {
+		t.Fatalf("update refresh: %v", err)
+	}
+	gotRT, _ = s.GetRefresh(ctx, rt.ID)
+	check("refresh update", gotRT.Claims.Extra, updated)
+
+	ui := storage.UserIdentity{
+		UserID: "u-extra", ConnectorID: "k", Claims: claims, Consents: map[string][]string{},
+		CreatedAt: now, LastLogin: now, BlockedUntil: time.Unix(0, 0).UTC(),
+	}
+	if err := s.CreateUserIdentity(ctx, ui); err != nil {
+		t.Fatalf("create user identity: %v", err)
+	}
+	gotUI, err := s.GetUserIdentity(ctx, ui.UserID, ui.ConnectorID)
+	if err != nil {
+		t.Fatalf("get user identity: %v", err)
+	}
+	check("user identity create", gotUI.Claims.Extra, extra)
+	if err := s.UpdateUserIdentity(ctx, ui.UserID, ui.ConnectorID, func(u storage.UserIdentity) (storage.UserIdentity, error) {
+		u.Claims.Extra = updated
+		return u, nil
+	}); err != nil {
+		t.Fatalf("update user identity: %v", err)
+	}
+	gotUI, _ = s.GetUserIdentity(ctx, ui.UserID, ui.ConnectorID)
+	check("user identity update", gotUI.Claims.Extra, updated)
 }
