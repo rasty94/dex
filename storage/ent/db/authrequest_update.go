@@ -223,6 +223,18 @@ func (_u *AuthRequestUpdate) ClearClaimsGroups() *AuthRequestUpdate {
 	return _u
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *AuthRequestUpdate) SetClaimsExtra(v map[string]interface{}) *AuthRequestUpdate {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *AuthRequestUpdate) ClearClaimsExtra() *AuthRequestUpdate {
+	_u.mutation.ClearClaimsExtra()
+	return _u
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (_u *AuthRequestUpdate) SetClaimsPreferredUsername(v string) *AuthRequestUpdate {
 	_u.mutation.SetClaimsPreferredUsername(v)
@@ -496,6 +508,12 @@ func (_u *AuthRequestUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(authrequest.FieldClaimsGroups, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(authrequest.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(authrequest.FieldClaimsExtra, field.TypeJSON)
+	}
 	if value, ok := _u.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(authrequest.FieldClaimsPreferredUsername, field.TypeString, value)
 	}
@@ -755,6 +773,18 @@ func (_u *AuthRequestUpdateOne) AppendClaimsGroups(v []string) *AuthRequestUpdat
 // ClearClaimsGroups clears the value of the "claims_groups" field.
 func (_u *AuthRequestUpdateOne) ClearClaimsGroups() *AuthRequestUpdateOne {
 	_u.mutation.ClearClaimsGroups()
+	return _u
+}
+
+// SetClaimsExtra sets the "claims_extra" field.
+func (_u *AuthRequestUpdateOne) SetClaimsExtra(v map[string]interface{}) *AuthRequestUpdateOne {
+	_u.mutation.SetClaimsExtra(v)
+	return _u
+}
+
+// ClearClaimsExtra clears the value of the "claims_extra" field.
+func (_u *AuthRequestUpdateOne) ClearClaimsExtra() *AuthRequestUpdateOne {
+	_u.mutation.ClearClaimsExtra()
 	return _u
 }
 
@@ -1060,6 +1090,12 @@ func (_u *AuthRequestUpdateOne) sqlSave(ctx context.Context) (_node *AuthRequest
 	}
 	if _u.mutation.ClaimsGroupsCleared() {
 		_spec.ClearField(authrequest.FieldClaimsGroups, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ClaimsExtra(); ok {
+		_spec.SetField(authrequest.FieldClaimsExtra, field.TypeJSON, value)
+	}
+	if _u.mutation.ClaimsExtraCleared() {
+		_spec.ClearField(authrequest.FieldClaimsExtra, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(authrequest.FieldClaimsPreferredUsername, field.TypeString, value)

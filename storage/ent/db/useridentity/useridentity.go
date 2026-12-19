@@ -27,6 +27,8 @@ const (
 	FieldClaimsEmailVerified = "claims_email_verified"
 	// FieldClaimsGroups holds the string denoting the claims_groups field in the database.
 	FieldClaimsGroups = "claims_groups"
+	// FieldClaimsExtra holds the string denoting the claims_extra field in the database.
+	FieldClaimsExtra = "claims_extra"
 	// FieldConsents holds the string denoting the consents field in the database.
 	FieldConsents = "consents"
 	// FieldMfaSecrets holds the string denoting the mfa_secrets field in the database.
@@ -54,6 +56,7 @@ var Columns = []string{
 	FieldClaimsEmail,
 	FieldClaimsEmailVerified,
 	FieldClaimsGroups,
+	FieldClaimsExtra,
 	FieldConsents,
 	FieldMfaSecrets,
 	FieldWebauthnCredentials,

@@ -512,4 +512,14 @@ var migrations = []migration{
 			`alter table auth_session add column connector_data bytea;`,
 		},
 	},
+	{
+		// claims_extra holds connector-contributed claims as JSON; NULL on rows
+		// written before it existed reads as no extra claims.
+		stmts: []string{
+			`alter table auth_request add column claims_extra bytea;`,
+			`alter table auth_code add column claims_extra bytea;`,
+			`alter table refresh_token add column claims_extra bytea;`,
+			`alter table user_identity add column claims_extra bytea;`,
+		},
+	},
 }

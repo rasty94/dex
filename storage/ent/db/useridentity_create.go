@@ -108,6 +108,12 @@ func (_c *UserIdentityCreate) SetClaimsGroups(v []string) *UserIdentityCreate {
 	return _c
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_c *UserIdentityCreate) SetClaimsExtra(v map[string]interface{}) *UserIdentityCreate {
+	_c.mutation.SetClaimsExtra(v)
+	return _c
+}
+
 // SetConsents sets the "consents" field.
 func (_c *UserIdentityCreate) SetConsents(v []byte) *UserIdentityCreate {
 	_c.mutation.SetConsents(v)
@@ -328,6 +334,10 @@ func (_c *UserIdentityCreate) createSpec() (*UserIdentity, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ClaimsGroups(); ok {
 		_spec.SetField(useridentity.FieldClaimsGroups, field.TypeJSON, value)
 		_node.ClaimsGroups = value
+	}
+	if value, ok := _c.mutation.ClaimsExtra(); ok {
+		_spec.SetField(useridentity.FieldClaimsExtra, field.TypeJSON, value)
+		_node.ClaimsExtra = value
 	}
 	if value, ok := _c.mutation.Consents(); ok {
 		_spec.SetField(useridentity.FieldConsents, field.TypeBytes, value)

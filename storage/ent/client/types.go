@@ -40,6 +40,7 @@ func toStorageAuthRequest(a *db.AuthRequest) storage.AuthRequest {
 			Email:             a.ClaimsEmail,
 			EmailVerified:     a.ClaimsEmailVerified,
 			Groups:            a.ClaimsGroups,
+			Extra:             a.ClaimsExtra,
 		},
 		PKCE: storage.PKCE{
 			CodeChallenge:       a.CodeChallenge,
@@ -76,6 +77,7 @@ func toStorageAuthCode(a *db.AuthCode) storage.AuthCode {
 			Email:             a.ClaimsEmail,
 			EmailVerified:     a.ClaimsEmailVerified,
 			Groups:            a.ClaimsGroups,
+			Extra:             a.ClaimsExtra,
 		},
 		PKCE: storage.PKCE{
 			CodeChallenge:       a.CodeChallenge,
@@ -153,6 +155,7 @@ func toStorageRefreshToken(r *db.RefreshToken) storage.RefreshToken {
 			Email:             r.ClaimsEmail,
 			EmailVerified:     r.ClaimsEmailVerified,
 			Groups:            r.ClaimsGroups,
+			Extra:             r.ClaimsExtra,
 		},
 	}
 }
@@ -192,6 +195,7 @@ func toStorageUserIdentity(u *db.UserIdentity) storage.UserIdentity {
 			Email:             u.ClaimsEmail,
 			EmailVerified:     u.ClaimsEmailVerified,
 			Groups:            u.ClaimsGroups,
+			Extra:             u.ClaimsExtra,
 		},
 		CreatedAt:    u.CreatedAt,
 		LastLogin:    u.LastLogin,

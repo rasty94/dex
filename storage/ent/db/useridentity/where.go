@@ -539,6 +539,16 @@ func ClaimsGroupsNotNil() predicate.UserIdentity {
 	return predicate.UserIdentity(sql.FieldNotNull(FieldClaimsGroups))
 }
 
+// ClaimsExtraIsNil applies the IsNil predicate on the "claims_extra" field.
+func ClaimsExtraIsNil() predicate.UserIdentity {
+	return predicate.UserIdentity(sql.FieldIsNull(FieldClaimsExtra))
+}
+
+// ClaimsExtraNotNil applies the NotNil predicate on the "claims_extra" field.
+func ClaimsExtraNotNil() predicate.UserIdentity {
+	return predicate.UserIdentity(sql.FieldNotNull(FieldClaimsExtra))
+}
+
 // ConsentsEQ applies the EQ predicate on the "consents" field.
 func ConsentsEQ(v []byte) predicate.UserIdentity {
 	return predicate.UserIdentity(sql.FieldEQ(FieldConsents, v))

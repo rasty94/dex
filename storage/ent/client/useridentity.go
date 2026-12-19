@@ -42,6 +42,7 @@ func (d *Database) CreateUserIdentity(ctx context.Context, identity storage.User
 		SetClaimsEmail(identity.Claims.Email).
 		SetClaimsEmailVerified(identity.Claims.EmailVerified).
 		SetClaimsGroups(identity.Claims.Groups).
+		SetClaimsExtra(identity.Claims.Extra).
 		SetConsents(encodedConsents).
 		SetMfaSecrets(encodedMFASecrets).
 		SetWebauthnCredentials(encodedWebAuthnCreds).
@@ -128,6 +129,7 @@ func (d *Database) UpdateUserIdentity(ctx context.Context, userID string, connec
 		SetClaimsEmail(newUserIdentity.Claims.Email).
 		SetClaimsEmailVerified(newUserIdentity.Claims.EmailVerified).
 		SetClaimsGroups(newUserIdentity.Claims.Groups).
+		SetClaimsExtra(newUserIdentity.Claims.Extra).
 		SetConsents(encodedConsents).
 		SetMfaSecrets(encodedMFASecrets).
 		SetWebauthnCredentials(encodedWebAuthnCreds).

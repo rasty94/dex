@@ -68,6 +68,12 @@ func (_c *RefreshTokenCreate) SetClaimsGroups(v []string) *RefreshTokenCreate {
 	return _c
 }
 
+// SetClaimsExtra sets the "claims_extra" field.
+func (_c *RefreshTokenCreate) SetClaimsExtra(v map[string]interface{}) *RefreshTokenCreate {
+	_c.mutation.SetClaimsExtra(v)
+	return _c
+}
+
 // SetClaimsPreferredUsername sets the "claims_preferred_username" field.
 func (_c *RefreshTokenCreate) SetClaimsPreferredUsername(v string) *RefreshTokenCreate {
 	_c.mutation.SetClaimsPreferredUsername(v)
@@ -337,6 +343,10 @@ func (_c *RefreshTokenCreate) createSpec() (*RefreshToken, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ClaimsGroups(); ok {
 		_spec.SetField(refreshtoken.FieldClaimsGroups, field.TypeJSON, value)
 		_node.ClaimsGroups = value
+	}
+	if value, ok := _c.mutation.ClaimsExtra(); ok {
+		_spec.SetField(refreshtoken.FieldClaimsExtra, field.TypeJSON, value)
+		_node.ClaimsExtra = value
 	}
 	if value, ok := _c.mutation.ClaimsPreferredUsername(); ok {
 		_spec.SetField(refreshtoken.FieldClaimsPreferredUsername, field.TypeString, value)
