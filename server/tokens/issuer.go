@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,6 +33,10 @@ type Issuer struct {
 
 	// Refresh persists and rotates refresh tokens.
 	Refresh *RefreshStore
+
+	// KeystoneClaims decides which connector extra claims each client gets.
+	// Nil emits none, leaving tokens exactly as without the feature.
+	KeystoneClaims *KeystoneClaimsConfig
 }
 
 // NewIssuer wires an issuer from the shared dependencies.
@@ -193,9 +198,17 @@ func (i *Issuer) signToken(ctx context.Context, auth Authorization, accessToken,
 		tok.AuthorizingParty = clientID
 	}
 
+	extra, upnEmail := i.KeystoneClaims.extraClaims(clientID, auth.ConnectorID, auth.Claims.Extra)
+	if upnEmail != "" && slices.Contains(auth.Scopes, ScopeEmail) {
+		tok.Email = upnEmail
+	}
+
 	payload, err := json.Marshal(tok)
 	if err != nil {
 		return "", expiry, fmt.Errorf("could not serialize claims: %v", err)
+	}
+	if payload, err = addClaims(payload, extra); err != nil {
+		return "", expiry, err
 	}
 
 	token, err := i.signer.SignWithType(ctx, payload, typ)
@@ -224,4 +237,26 @@ func (i *Issuer) crossClientTrusted(ctx context.Context, clientID, peerID string
 		}
 	}
 	return false, nil
+}
+
+// addClaims adds extra to a serialized token, skipping any claim the token
+// already has: a connector-supplied claim never overrides a standard one.
+func addClaims(payload []byte, extra map[string]any) ([]byte, error) {
+	if len(extra) == 0 {
+		return payload, nil
+	}
+	var claims map[string]any
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return nil, fmt.Errorf("could not add extra claims: %v", err)
+	}
+	for k, v := range extra {
+		if _, ok := claims[k]; !ok {
+			claims[k] = v
+		}
+	}
+	out, err := json.Marshal(claims)
+	if err != nil {
+		return nil, fmt.Errorf("could not serialize extra claims: %v", err)
+	}
+	return out, nil
 }

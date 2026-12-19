@@ -23,6 +23,7 @@ import (
 	"github.com/dexidp/dex/server/connectors"
 	"github.com/dexidp/dex/server/oauth2"
 	"github.com/dexidp/dex/server/signer"
+	"github.com/dexidp/dex/server/tokens"
 	"github.com/dexidp/dex/storage"
 	"github.com/dexidp/dex/storage/ent"
 	"github.com/dexidp/dex/storage/etcd"
@@ -72,6 +73,9 @@ type Config struct {
 
 	// KeystoneSSO lets a trusted panel log users in with their Keystone token.
 	KeystoneSSO *authflow.KeystoneSSOConfig `json:"keystoneSSO"`
+
+	// KeystoneClaims adds Keystone domain, roles, UPN and token claims per client.
+	KeystoneClaims *tokens.KeystoneClaimsConfig `json:"keystoneClaims"`
 
 	// Signer configuration controls signing of JWT tokens issued by Dex.
 	Signer Signer `json:"signer"`
@@ -149,6 +153,11 @@ func (c Config) Validate() error {
 
 	if _, err := parseCipherSuites(c.Web.TLSCiphers); err != nil {
 		checkErrors = append(checkErrors, fmt.Sprintf("invalid TLS cipher suites: %v", err))
+	}
+	if c.KeystoneClaims != nil {
+		if err := c.KeystoneClaims.Validate(); err != nil {
+			checkErrors = append(checkErrors, err.Error())
+		}
 	}
 	if _, err := parseCurvePreferences(c.Web.TLSCurvePreferences); err != nil {
 		checkErrors = append(checkErrors, fmt.Sprintf("invalid TLS curve preferences: %v", err))

@@ -99,6 +99,10 @@ type Config struct {
 	// KeystoneSSO enables the panel-to-Dex Keystone SSO bridge. Nil disables it.
 	KeystoneSSO *authflow.KeystoneSSOConfig
 
+	// KeystoneClaims decides which Keystone extra claims each client gets. Nil
+	// emits none.
+	KeystoneClaims *tokens.KeystoneClaimsConfig
+
 	GCFrequency time.Duration // Defaults to 5 minutes
 
 	// If specified, the server will use this function for determining time.
