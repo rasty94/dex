@@ -46,7 +46,7 @@ kubernetes.
 
 ---
 
-### Tarea 1: `Extra` en la identidad y en los claims
+### Task 1: `Extra` en la identidad y en los claims
 
 **Ficheros:**
 - Modificar: `connector/connector.go` (`Identity`), `storage/storage.go:264` (`Claims`)
@@ -70,7 +70,7 @@ kubernetes.
 - [ ] **Paso 4:** `go build ./... && go test ./server/...`, que pasa.
 - [ ] **Paso 5:** commit `feat(storage): campo extra en los claims de identidad`.
 
-### Tarea 2: persistir `Extra` en todos los backends
+### Task 2: persistir `Extra` en todos los backends
 
 **Ficheros:**
 - SQL: `storage/sql/migrate.go` (migración nueva al final: `alter table <t> add column
@@ -104,7 +104,7 @@ kubernetes.
       `Extra == nil`.
 - [ ] **Paso 6:** commit `feat(storage): persistir los claims extra en todos los backends`.
 
-### Tarea 3: no guardar `openstack_token`
+### Task 3: no guardar `openstack_token`
 
 **Ficheros:**
 - Modificar: `server/tokens/refresh_store.go:39` (crear) y la rotación (`:232`);
@@ -125,7 +125,7 @@ kubernetes.
 - [ ] **Paso 4:** ejecutar los tests, que pasan. Sabotaje: quitar la llamada en el create.
 - [ ] **Paso 5:** commit `fix(tokens): no guardar el token de keystone en filas de larga vida`.
 
-### Tarea 4: el conector Keystone rellena `Extra`
+### Task 4: el conector Keystone rellena `Extra`
 
 **Ficheros:**
 - Modificar: `connector/keystone/keystone.go`: `Login` (~236), `TokenIdentity` (~332)
@@ -154,7 +154,7 @@ kubernetes.
 - [ ] **Paso 4:** ejecutar los tests, que pasan; sabotaje. `go test ./connector/keystone`.
 - [ ] **Paso 5:** commit `feat(keystone): dominio, roles y token como claims extra`.
 
-### Tarea 5: configuración y emisión por cliente
+### Task 5: configuración y emisión por cliente
 
 **Ficheros:**
 - Crear: `server/tokens/keystoneclaims.go`, con
@@ -212,7 +212,7 @@ kubernetes.
       comprobación de `OpenStackToken` y de la de no pisar.
 - [ ] **Paso 6:** commit `feat(tokens): claims de keystone configurables por cliente`.
 
-### Tarea 6: refresh de punta a punta, documentación y prueba en vivo
+### Task 6: refresh de punta a punta, documentación y prueba en vivo
 
 **Ficheros:**
 - Test: `server/server_grant_refresh_test.go`. Un login con un conector falso cuya
