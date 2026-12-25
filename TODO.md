@@ -234,3 +234,6 @@ Origen: dex/TODO.md, dex/CLAUDE.md, dex/CONTRIBUTING.md, PRs.md, REVISAR.md, lin
 ## Hallazgo movido desde vyos-build (2026-12-05)
 
 - [ ] (IaC) **MEDIO** `examples/k8s/dex.yaml:146` (KSV-0046 CRITICAL) — `ClusterRole` con `resources: ["*"]` y `verbs: ["*"]` sobre `dex.coreos.com`. Limitado a su API group, pero es un ejemplo que se copia. Arreglo: listar recursos y verbos concretos. _(movido desde vyos-build, 2026-12-05: el hallazgo es de este repo)_
+
+## Sincronización (2026-12-19)
+- [ ] `master` diverge de `upstream/master` (origin +250 propios, upstream +3): fusionar upstream a mano cuando toque (gitup solo hace fast-forward).
