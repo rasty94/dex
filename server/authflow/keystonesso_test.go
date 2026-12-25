@@ -43,7 +43,7 @@ func newSSOTestHandler(t *testing.T, sso *KeystoneSSOConfig) *testServer {
 	ctx := t.Context()
 	_, s := newTestHandler(t, func(c *testFlowConfig) {
 		c.KeystoneSSO = sso
-		c.Connectors = connectors.NewCache(c.Storage, func(storage.Connector) (connector.Connector, error) {
+		c.Connectors = connectors.NewCache(ctx, c.Storage, func(storage.Connector) (connector.Connector, error) {
 			return ssoConn{}, nil
 		})
 	})

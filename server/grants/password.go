@@ -81,7 +81,10 @@ func (g *password) Authorize(ctx context.Context, req *Request, client storage.C
 		return nil, &oauth2.Error{Type: oauth2.InvalidRequest, Description: "Could not login user", Status: http.StatusBadRequest}
 	}
 	if !ok {
-		return nil, &oauth2.Error{Type: oauth2.AccessDenied, Description: "Invalid username or password", Status: http.StatusUnauthorized}
+		// RFC 6749 §5.2: rejected resource owner credentials are an invalid
+		// grant. access_denied is not a token endpoint error code, and 401 is
+		// reserved for failed client authentication.
+		return nil, &oauth2.Error{Type: oauth2.InvalidGrant, Description: "Invalid username or password", Status: http.StatusBadRequest}
 	}
 	g.limiter.Reset(ctx, limitKey)
 
@@ -101,6 +104,16 @@ func (g *password) Authorize(ctx context.Context, req *Request, client storage.C
 		}
 	}
 
+	email := identity.Email
+	if !identity.EmailVerified {
+		email += " (unverified)"
+	}
+	g.logger.InfoContext(ctx, "password grant successful",
+		"connector_id", g.connectorID, "client_id", client.ID,
+		"user_id", identity.UserID,
+		"username", identity.Username, "preferred_username", identity.PreferredUsername,
+		"email", email, "groups", identity.Groups)
+
 	auth := tokens.Authorization{
 		Client:        client,
 		Claims:        tokens.ClaimsFromIdentity(identity),
@@ -109,5 +122,5 @@ func (g *password) Authorize(ctx context.Context, req *Request, client storage.C
 		Nonce:         req.Nonce,
 		ConnectorData: identity.ConnectorData,
 	}
-	return issueTokens(ctx, g.logger, g.issuer, auth, "", shouldIssueRefreshToken(conn, req.Scopes))
+	return issueTokens(ctx, g.logger, g.issuer, auth, "", shouldIssueRefreshToken(conn, client, req.Scopes))
 }

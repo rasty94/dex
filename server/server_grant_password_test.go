@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -70,10 +71,16 @@ func TestHandlePassword(t *testing.T) {
 				return rr
 			}
 
-			// Check unauthorized error
+			// Wrong resource owner credentials are an invalid grant (RFC 6749 §5.2).
 			{
 				rr := makeReq("test", "invalid")
-				require.Equal(t, 401, rr.Code)
+				require.Equal(t, http.StatusBadRequest, rr.Code)
+
+				var errResp struct {
+					Error string `json:"error"`
+				}
+				require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &errResp))
+				require.Equal(t, "invalid_grant", errResp.Error)
 			}
 
 			// Check that we received expected refresh token
@@ -188,7 +195,9 @@ func TestHandlePassword_LocalPasswordDBClaims(t *testing.T) {
 // password grant runs the same account-lock check the browser flow's finalize
 // step does, or a locked account could still mint tokens.
 func TestHandlePasswordLockedAccountDenied(t *testing.T) {
+	var logBuf bytes.Buffer
 	httpServer, s := newTestServer(t, func(c *Config) {
+		c.Logger = slog.New(slog.NewTextHandler(&logBuf, nil))
 		c.PasswordConnector = "local"
 		c.SessionConfig = testSessionConfig()
 	})
@@ -231,6 +240,7 @@ func TestHandlePasswordLockedAccountDenied(t *testing.T) {
 	rr := makeReq()
 	require.Equal(t, http.StatusBadRequest, rr.Code, "locked account must not get tokens: %s", rr.Body.String())
 	require.Contains(t, rr.Body.String(), "invalid_grant")
+	require.NotContains(t, logBuf.String(), "password grant successful")
 
 	// Clear the block: the same credentials must succeed again.
 	require.NoError(t, s.storage.UpdateUserIdentity(ctx, "user-id", "local", func(ui storage.UserIdentity) (storage.UserIdentity, error) {
@@ -239,6 +249,7 @@ func TestHandlePasswordLockedAccountDenied(t *testing.T) {
 	}))
 	rr = makeReq()
 	require.Equal(t, http.StatusOK, rr.Code, "unlocked account should get tokens: %s", rr.Body.String())
+	require.Contains(t, logBuf.String(), `msg="password grant successful" connector_id=local client_id=test user_id=user-id`)
 }
 
 // TestHandlePasswordAllowedConnectors verifies the password grant enforces the
@@ -330,8 +341,8 @@ func TestHandlePasswordGrantRateLimit(t *testing.T) {
 
 	// The configured budget of failures is spent, then the limiter takes over
 	// and the connector is no longer consulted.
-	require.Equal(t, 401, makeReq("test", "wrong").Code)
-	require.Equal(t, 401, makeReq("test", "wrong").Code)
+	require.Equal(t, http.StatusBadRequest, makeReq("test", "wrong").Code)
+	require.Equal(t, http.StatusBadRequest, makeReq("test", "wrong").Code)
 	require.Equal(t, http.StatusTooManyRequests, makeReq("test", "wrong").Code)
 
 	// Even the correct password is refused while the budget is spent: the point
@@ -339,5 +350,5 @@ func TestHandlePasswordGrantRateLimit(t *testing.T) {
 	require.Equal(t, http.StatusTooManyRequests, makeReq("test", "test").Code)
 
 	// A different username has its own budget.
-	require.Equal(t, 401, makeReq("other", "wrong").Code)
+	require.Equal(t, http.StatusBadRequest, makeReq("other", "wrong").Code)
 }

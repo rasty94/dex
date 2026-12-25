@@ -513,6 +513,26 @@ var migrations = []migration{
 		},
 	},
 	{
+		stmts: []string{
+			`alter table client add column client_credentials_claims bytea;`,
+		},
+	},
+	{
+		stmts: []string{
+			`alter table connector add column expiry bytea;`,
+		},
+	},
+	{
+		stmts: []string{
+			`alter table client add column grant_types bytea;`,
+		},
+	},
+	{
+		stmts: []string{
+			`alter table refresh_token add column rotation bytea;`,
+		},
+	},
+	{
 		// claims_extra holds connector-contributed claims as JSON; NULL on rows
 		// written before it existed reads as no extra claims.
 		stmts: []string{

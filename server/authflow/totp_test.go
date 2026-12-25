@@ -491,7 +491,7 @@ func TestPerClientBranding(t *testing.T) {
 	}{
 		{
 			name:      "no theme leaves the global branding",
-			wantLogo:  "theme/logo.png",
+			wantLogo:  "theme/logo.svg",
 			wantColor: "",
 		},
 		{
@@ -511,14 +511,14 @@ func TestPerClientBranding(t *testing.T) {
 			name:       "a theme for another client does not leak",
 			themes:     map[string]templates.ClientTheme{"someone-else": {LogoURL: "other.png", PrimaryColor: "#abcdef"}},
 			clientLogo: func(context.Context, string) string { return "" },
-			wantLogo:   "theme/logo.png",
+			wantLogo:   "theme/logo.svg",
 			wantColor:  "",
 		},
 		{
 			name:       "a storage failure falls back to the global logo",
 			themes:     map[string]templates.ClientTheme{clientID: {}},
 			clientLogo: func(context.Context, string) string { return "" },
-			wantLogo:   "theme/logo.png",
+			wantLogo:   "theme/logo.svg",
 			wantColor:  "",
 		},
 	}

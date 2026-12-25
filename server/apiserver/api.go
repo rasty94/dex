@@ -17,18 +17,23 @@ import (
 
 // apiVersion increases every time a new call is added to the API. Clients should use this info
 // to determine if the server supports specific features.
-const apiVersion = 4
+const apiVersion = 5
 
 // NewAPI returns a server which implements the gRPC API interface. It takes only
 // the narrow dependencies it needs — the connector cache to invalidate on
-// connector CRUD, the discovery handler to serve the same document as HTTP, and
-// the back-channel notifier to tell relying parties about the sessions it ends —
-// rather than the whole Server.
+// connector CRUD, the discovery handler to serve the same document as HTTP, the
+// back-channel notifier to tell relying parties about the sessions it ends, and
+// the expiry registry to keep per-connector overrides live — rather than the
+// whole Server.
 //
 // reloadFunc re-reads the configuration file on demand and may be nil, in which
 // case ReloadConfig reports that it is not configured instead of failing.
-func NewAPI(s storage.Storage, logger *slog.Logger, version string, conns *connectors.Cache, disc *discovery.Handler, bc *backchannel.Notifier, reloadFunc func(context.Context) error) api.DexServer {
+func NewAPI(s storage.Storage, logger *slog.Logger, version string, conns *connectors.Cache, disc *discovery.Handler, bc *backchannel.Notifier, expiry *tokens.ExpiryPolicy, reloadFunc func(context.Context) error) api.DexServer {
 	apiLogger := logger.With("component", "api")
+	if expiry == nil {
+		// Tests may omit the policy; default to one with no ceilings.
+		expiry = tokens.NewExpiryPolicy(0, nil, apiLogger)
+	}
 	return dexAPI{
 		s:           s,
 		logger:      apiLogger,
@@ -36,6 +41,7 @@ func NewAPI(s storage.Storage, logger *slog.Logger, version string, conns *conne
 		connectors:  conns,
 		discovery:   disc,
 		backchannel: bc,
+		expiry:      expiry,
 		refresh:     tokens.NewRefreshStore(s, time.Now, apiLogger),
 		reloadFunc:  reloadFunc,
 	}
@@ -50,6 +56,7 @@ type dexAPI struct {
 	connectors  *connectors.Cache
 	discovery   *discovery.Handler
 	backchannel *backchannel.Notifier
+	expiry      *tokens.ExpiryPolicy
 	refresh     *tokens.RefreshStore
 	reloadFunc  func(context.Context) error
 }

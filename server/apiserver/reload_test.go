@@ -41,7 +41,7 @@ func TestReloadConfig(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			logger := newLogger(t)
-			d := NewAPI(memory.New(logger), logger, "test", nil, nil, nil, tc.reloadFunc)
+			d := NewAPI(memory.New(logger), logger, "test", nil, nil, nil, nil, tc.reloadFunc)
 
 			resp, err := d.ReloadConfig(t.Context(), &api.ReloadConfigReq{})
 			if err != nil {
